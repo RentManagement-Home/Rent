@@ -14951,7 +14951,7 @@
           </div>
           <div class="form-group" id="changeEmailFieldGroup">
             <label>Email ID <span id="changeEmailReqStar" class="req-star" style="display:none;">*</span></label>
-            <input type="email" id="changeEmailOnlyInput" class="form-control" placeholder="Enter your email ID (e.g. name@gmail.com)" oninput="resetPendingProfileEmailOtpState('modal')">
+            <input type="email" id="changeEmailOnlyInput" class="form-control" placeholder="Enter your email ID (e.g. name@gmail.com)" oninput="resetPendingProfileEmailOtpState('modal')" onblur="checkProfileEmailUniquenessLive('modal')">
           </div>
           <button type="button" id="btnSaveNameMobileEmail" class="btn-primary" style="background:linear-gradient(135deg, #10b981 0%, #059669 100%); font-weight:800;" onclick="submitChangeNameAndMobile()">
             <i class="fa-solid fa-check-circle"></i> Save
@@ -17575,7 +17575,7 @@
         String(authenticatedPayload?.pngProofBase64 || "").startsWith("data:") ||
         String(authenticatedPayload?.waterProofBase64 || "").startsWith("data:")
       ));
-      const requiresStrictJson = isDrivePhotoUpload || actName === "sendProfileEmailOtp" || actName === "verifyProfileEmailOtp" || actName === "sendForgotPasswordOtp" || actName === "verifyForgotPasswordOtp";
+      const requiresStrictJson = isDrivePhotoUpload || actName === "changeNameAndMobile" || actName === "checkEmailAvailability" || actName === "sendProfileEmailOtp" || actName === "verifyProfileEmailOtp" || actName === "sendForgotPasswordOtp" || actName === "verifyForgotPasswordOtp";
 
       // Serialize Google Apps Script POST calls so concurrent actions never collide on Sheet lock
       const runSheetPost = async function() {
@@ -18212,6 +18212,7 @@
       "uploadRenterMonthlyPhoto",
       "deleteRenterMonthlyPhoto",
       "uploadPhotoToDriveOnly",
+      "checkEmailAvailability",
       "sendProfileEmailOtp",
       "verifyProfileEmailOtp",
       "sendForgotPasswordOtp",
@@ -18259,9 +18260,10 @@
             const roleVal = String(data.role || data.newRole || "Viewer").trim();
             const cleanCreateEmail = String(data.email || "").trim().toLowerCase();
             if (cleanCreateEmail) {
+              const targetCanon = normalizeCanonicalEmailKey(cleanCreateEmail);
               const dupEmailUser = usersList.find(function(u) {
                 return String(u.Username || "").trim().toLowerCase() !== lowerU &&
-                  String(u.Email || u.email || "").trim().toLowerCase() === cleanCreateEmail;
+                  normalizeCanonicalEmailKey(u.Email || u.email || "") === targetCanon;
               });
               if (dupEmailUser) {
                 return { status: "duplicate", message: "This Email ID is already linked with another account. Only one Email ID can be linked per account." };
@@ -18345,10 +18347,11 @@
               ? String(data.email || "").trim().toLowerCase()
               : String(baseDoc.Email || baseDoc.email || "").trim().toLowerCase();
             if (nextEmailClean) {
+              const targetCanon = normalizeCanonicalEmailKey(nextEmailClean);
               const dupEmailUser = usersList.find(function(u) {
                 const uLower = String(u.Username || "").trim().toLowerCase();
                 return uLower !== oldLower && uLower !== newLower &&
-                  String(u.Email || u.email || "").trim().toLowerCase() === nextEmailClean;
+                  normalizeCanonicalEmailKey(u.Email || u.email || "") === targetCanon;
               });
               if (dupEmailUser) {
                 return { status: "duplicate", message: "This Email ID is already linked with another account. Only one Email ID can be linked per account." };
@@ -18580,9 +18583,10 @@
             const hasNewEmail = data.newEmail !== undefined || data.email !== undefined;
             const cleanEmail = String(data.newEmail !== undefined ? data.newEmail : (data.email || "")).trim().toLowerCase();
             if (hasNewEmail && cleanEmail) {
+              const targetCanon = normalizeCanonicalEmailKey(cleanEmail);
               const dupEmailUser = usersList.find(function(u) {
                 return String(u.Username || "").trim().toLowerCase() !== lowerU &&
-                  String(u.Email || u.email || "").trim().toLowerCase() === cleanEmail;
+                  normalizeCanonicalEmailKey(u.Email || u.email || "") === targetCanon;
               });
               if (dupEmailUser) {
                 return { status: "duplicate", message: "This Email ID is already linked with another account. Only one Email ID can be linked per account." };
@@ -30557,10 +30561,15 @@
       if (!source || (window.__pendingProfileEmailOtp && window.__pendingProfileEmailOtp.source === source)) {
         window.__pendingProfileEmailOtp = null;
       }
+      window.__blockedProfileEmailKey = "";
       if (!source || source === "modal") {
         const otpBox = document.getElementById("profileEmailOtpVerifyBox");
         if (otpBox) otpBox.style.display = "none";
         clearProfileEmailOtpBoxes();
+        const emailIn = document.getElementById("changeEmailOnlyInput");
+        if (emailIn && typeof emailIn.setCustomValidity === "function") {
+          emailIn.setCustomValidity("");
+        }
       }
     }
 
@@ -30628,7 +30637,13 @@
             ui.msgBox.innerText = errMsg;
             ui.msgBox.className = "bottom-status-msg error";
           }
-          triggerSideToast("OTP Delivery Failed", errMsg, false);
+          if (res && res.status === "duplicate") {
+            window.__blockedProfileEmailKey = normalizeCanonicalEmailKey(cleanEmail);
+            document.getElementById("changeEmailOnlyInput")?.focus();
+            triggerSideToast("Email Already Linked", errMsg, false);
+          } else {
+            triggerSideToast("OTP Delivery Failed", errMsg, false);
+          }
         }
       } catch (err) {
         const errMsg = err?.message || "Network error sending 4-digit OTP.";
@@ -30685,11 +30700,16 @@
           await finalizeVerifiedProfileSave(pending.fullName, pending.mobile, pending.email, source);
         } else {
           const failMsg = (res && res.message) || "Invalid or expired 4-digit OTP. Profile was not saved.";
+          if (res && res.status === "duplicate") {
+            resetPendingProfileEmailOtpState(source);
+            window.__blockedProfileEmailKey = normalizeCanonicalEmailKey(pending.email);
+            document.getElementById("changeEmailOnlyInput")?.focus();
+          }
           if (ui.msgBox) {
             ui.msgBox.innerText = failMsg;
             ui.msgBox.className = "bottom-status-msg error";
           }
-          triggerSideToast("OTP Verification Failed", failMsg, false);
+          triggerSideToast(res && res.status === "duplicate" ? "Email Already Linked" : "OTP Verification Failed", failMsg, false);
         }
       } catch (err) {
         const failMsg = err?.message || "Could not verify OTP. Profile was not saved.";
@@ -30757,9 +30777,25 @@
       syncDataLive(true);
     }
 
+    function normalizeCanonicalEmailKey(rawEmail) {
+      const clean = String(rawEmail || "").trim().toLowerCase();
+      if (!clean) return "";
+      const atIdx = clean.indexOf("@");
+      if (atIdx <= 0 || atIdx === clean.length - 1) return clean;
+      let local = clean.slice(0, atIdx);
+      let domain = clean.slice(atIdx + 1);
+      if (domain === "googlemail.com") domain = "gmail.com";
+      if (domain === "gmail.com") {
+        const plusIdx = local.indexOf("+");
+        if (plusIdx !== -1) local = local.slice(0, plusIdx);
+        local = local.replace(/\./g, "");
+      }
+      return local + "@" + domain;
+    }
+
     function findOtherAccountWithEmail(emailToCheck, currentUsername) {
-      const normalizedEmail = String(emailToCheck || "").trim().toLowerCase();
-      if (!normalizedEmail) return null;
+      const targetCanonical = normalizeCanonicalEmailKey(emailToCheck);
+      if (!targetCanonical) return null;
       const currentUserLower = String(currentUsername || "").trim().toLowerCase();
       const combinedUsers = [];
       const seenUsernames = new Set();
@@ -30779,9 +30815,73 @@
       return combinedUsers.find(u => {
         const uKey = String(u?.Username || "").trim().toLowerCase();
         if (!uKey || uKey === currentUserLower) return false;
-        const uEmail = String(u?.Email || u?.email || "").trim().toLowerCase();
-        return Boolean(uEmail) && uEmail === normalizedEmail;
+        const uCanonical = normalizeCanonicalEmailKey(u?.Email || u?.email || "");
+        return Boolean(uCanonical) && uCanonical === targetCanonical;
       }) || null;
+    }
+
+    window.__profileEmailCheckSeq = 0;
+    window.__blockedProfileEmailKey = "";
+
+    async function checkProfileEmailUniquenessLive(source) {
+      const emailInputEl = document.getElementById("changeEmailOnlyInput");
+      const msgBox = document.getElementById("nameChangeBottomMsg");
+      if (!emailInputEl) return true;
+      const cleanEmail = String(emailInputEl.value || "").trim().toLowerCase();
+      const canonicalKey = normalizeCanonicalEmailKey(cleanEmail);
+      const dupMsg = "This Email ID is already linked with another account. Only one Email ID can be linked per account.";
+
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        window.__blockedProfileEmailKey = "";
+        if (typeof emailInputEl.setCustomValidity === "function") emailInputEl.setCustomValidity("");
+        if (msgBox && msgBox.classList.contains("error") && msgBox.innerText.toLowerCase().includes("already linked")) {
+          msgBox.innerText = "";
+          msgBox.className = "bottom-status-msg";
+        }
+        return true;
+      }
+
+      if (findOtherAccountWithEmail(cleanEmail, activeUser)) {
+        window.__blockedProfileEmailKey = canonicalKey;
+        if (typeof emailInputEl.setCustomValidity === "function") emailInputEl.setCustomValidity(dupMsg);
+        if (msgBox) {
+          msgBox.innerText = dupMsg;
+          msgBox.className = "bottom-status-msg error";
+        }
+        return false;
+      }
+
+      const seq = ++window.__profileEmailCheckSeq;
+      try {
+        const res = await sendFirebaseAction({
+          action: "checkEmailAvailability",
+          username: activeUser,
+          email: cleanEmail
+        });
+        if (seq !== window.__profileEmailCheckSeq) return true;
+        const latestVal = normalizeCanonicalEmailKey(emailInputEl.value || "");
+        if (latestVal !== canonicalKey) return true;
+
+        if (res && (res.status === "duplicate" || res.available === false && res.duplicate === true)) {
+          const serverDupMsg = res.message || dupMsg;
+          window.__blockedProfileEmailKey = canonicalKey;
+          if (typeof emailInputEl.setCustomValidity === "function") emailInputEl.setCustomValidity(serverDupMsg);
+          if (msgBox) {
+            msgBox.innerText = serverDupMsg;
+            msgBox.className = "bottom-status-msg error";
+          }
+          return false;
+        }
+        window.__blockedProfileEmailKey = "";
+        if (typeof emailInputEl.setCustomValidity === "function") emailInputEl.setCustomValidity("");
+        if (msgBox && msgBox.classList.contains("error") && msgBox.innerText.toLowerCase().includes("already linked")) {
+          msgBox.innerText = "";
+          msgBox.className = "bottom-status-msg";
+        }
+        return true;
+      } catch (e) {
+        return true;
+      }
     }
 
     async function submitChangeNameAndMobile() {
@@ -30789,6 +30889,7 @@
       const newMobile = sanitizeContactPhoneDisplay(activeUserMobile || "");
       const emailInputEl = document.getElementById("changeEmailOnlyInput");
       const cleanEmail = String(emailInputEl?.value || "").trim().toLowerCase();
+      const canonicalEmailKey = normalizeCanonicalEmailKey(cleanEmail);
       const msgBox = document.getElementById("nameChangeBottomMsg");
       const saveBtn = document.getElementById("btnSaveNameMobileEmail");
       const isRenterAccount = String(activeRole || "").trim().toLowerCase() === "renter";
@@ -30810,8 +30911,9 @@
         return;
       }
 
-      if (cleanEmail && findOtherAccountWithEmail(cleanEmail, activeUser)) {
+      if (cleanEmail && (findOtherAccountWithEmail(cleanEmail, activeUser) || (window.__blockedProfileEmailKey && window.__blockedProfileEmailKey === canonicalEmailKey))) {
         resetPendingProfileEmailOtpState("modal");
+        window.__blockedProfileEmailKey = canonicalEmailKey;
         const dupMsg = "This Email ID is already linked with another account. Only one Email ID can be linked per account.";
         msgBox.innerText = dupMsg;
         msgBox.className = "bottom-status-msg error";
