@@ -18257,6 +18257,16 @@
               return { status: "duplicate", message: "This username already exists." };
             }
             const roleVal = String(data.role || data.newRole || "Viewer").trim();
+            const cleanCreateEmail = String(data.email || "").trim().toLowerCase();
+            if (cleanCreateEmail) {
+              const dupEmailUser = usersList.find(function(u) {
+                return String(u.Username || "").trim().toLowerCase() !== lowerU &&
+                  String(u.Email || u.email || "").trim().toLowerCase() === cleanCreateEmail;
+              });
+              if (dupEmailUser) {
+                return { status: "duplicate", message: "This Email ID is already linked with another account. Only one Email ID can be linked per account." };
+              }
+            }
             const cleanAadh = normalizeAadhaar12(data.assignedAadhaar || "");
             if (roleVal === "Renter" && cleanAadh.length === 12) {
               const dupUser = usersList.find(function(u) {
@@ -18272,6 +18282,7 @@
               Username: uName,
               Password: String(data.newPassword || "").trim(),
               FullName: String(data.fullName || uName).trim(),
+              Email: cleanCreateEmail,
               Role: roleVal,
               Theme: data.theme || "system",
               MobileNumber: cleanPhoneStr(data.mobile || data.mobileNumber || ""),
@@ -18330,10 +18341,24 @@
             }
 
             const normalizedUserAadhaar = normalizeAadhaar12(data.assignedAadhaar || "");
+            const nextEmailClean = data.email !== undefined
+              ? String(data.email || "").trim().toLowerCase()
+              : String(baseDoc.Email || baseDoc.email || "").trim().toLowerCase();
+            if (nextEmailClean) {
+              const dupEmailUser = usersList.find(function(u) {
+                const uLower = String(u.Username || "").trim().toLowerCase();
+                return uLower !== oldLower && uLower !== newLower &&
+                  String(u.Email || u.email || "").trim().toLowerCase() === nextEmailClean;
+              });
+              if (dupEmailUser) {
+                return { status: "duplicate", message: "This Email ID is already linked with another account. Only one Email ID can be linked per account." };
+              }
+            }
             const updateFields = {
               ...baseDoc,
               Username: newUsernameClean,
               FullName: data.newFullName !== undefined ? String(data.newFullName || newUsernameClean).trim() : (baseDoc.FullName || newUsernameClean),
+              Email: nextEmailClean,
               Role: roleVal,
               Status: nextStatus,
               AccountStatus: nextStatus,
@@ -18553,8 +18578,17 @@
             const hasNewMobile = data.newMobile !== undefined;
             const rawNewMobile = hasNewMobile ? String(data.newMobile || "").trim() : "";
             const hasNewEmail = data.newEmail !== undefined || data.email !== undefined;
-            const cleanEmail = String(data.newEmail !== undefined ? data.newEmail : (data.email || "")).trim();
-            usersList = usersList.map(function(u) {
+            const cleanEmail = String(data.newEmail !== undefined ? data.newEmail : (data.email || "")).trim().toLowerCase();
+            if (hasNewEmail && cleanEmail) {
+              const dupEmailUser = usersList.find(function(u) {
+                return String(u.Username || "").trim().toLowerCase() !== lowerU &&
+                  String(u.Email || u.email || "").trim().toLowerCase() === cleanEmail;
+              });
+              if (dupEmailUser) {
+                return { status: "duplicate", message: "This Email ID is already linked with another account. Only one Email ID can be linked per account." };
+              }
+            }
+            const nextUsersList = usersList.map(function(u) {
               if (String(u.Username || "").trim().toLowerCase() === lowerU) {
                 return {
                   ...u,
@@ -18566,8 +18600,12 @@
               }
               return u;
             });
+            const profRes = await sendGasSheetAction({ ...data, newEmail: hasNewEmail ? cleanEmail : undefined, users: nextUsersList });
+            if (profRes && (profRes.status === "error" || profRes.status === "duplicate")) {
+              return profRes;
+            }
+            usersList = nextUsersList;
             saveLocalUsersMaster(usersList);
-            const profRes = await sendGasSheetAction({ ...data, users: usersList });
             return finalizeGasSyncResponse(profRes, "Profile details updated in Google Sheet.", { email: cleanEmail });
           }
 
@@ -30719,11 +30757,40 @@
       syncDataLive(true);
     }
 
+    function findOtherAccountWithEmail(emailToCheck, currentUsername) {
+      const normalizedEmail = String(emailToCheck || "").trim().toLowerCase();
+      if (!normalizedEmail) return null;
+      const currentUserLower = String(currentUsername || "").trim().toLowerCase();
+      const combinedUsers = [];
+      const seenUsernames = new Set();
+      const addUsers = (arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach(u => {
+          const uKey = String(u?.Username || "").trim().toLowerCase();
+          if (!uKey || seenUsernames.has(uKey)) return;
+          seenUsernames.add(uKey);
+          combinedUsers.push(u);
+        });
+      };
+      addUsers(DB?.users);
+      if (typeof getKnownUsersList === "function") {
+        addUsers(getKnownUsersList());
+      }
+      return combinedUsers.find(u => {
+        const uKey = String(u?.Username || "").trim().toLowerCase();
+        if (!uKey || uKey === currentUserLower) return false;
+        const uEmail = String(u?.Email || u?.email || "").trim().toLowerCase();
+        return Boolean(uEmail) && uEmail === normalizedEmail;
+      }) || null;
+    }
+
     async function submitChangeNameAndMobile() {
       const newFullName = document.getElementById("changeNameOnlyInput").value.trim();
       const newMobile = sanitizeContactPhoneDisplay(activeUserMobile || "");
-      const cleanEmail = String(document.getElementById("changeEmailOnlyInput")?.value || "").trim().toLowerCase();
+      const emailInputEl = document.getElementById("changeEmailOnlyInput");
+      const cleanEmail = String(emailInputEl?.value || "").trim().toLowerCase();
       const msgBox = document.getElementById("nameChangeBottomMsg");
+      const saveBtn = document.getElementById("btnSaveNameMobileEmail");
       const isRenterAccount = String(activeRole || "").trim().toLowerCase() === "renter";
 
       msgBox.className = "bottom-status-msg";
@@ -30735,11 +30802,29 @@
         return;
       }
 
+      if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        msgBox.innerText = "Please enter a valid Email ID.";
+        msgBox.className = "bottom-status-msg error";
+        emailInputEl?.focus();
+        triggerSideToast("Invalid Email ID", "Please enter a valid Email ID (e.g. name@gmail.com).", false);
+        return;
+      }
+
+      if (cleanEmail && findOtherAccountWithEmail(cleanEmail, activeUser)) {
+        resetPendingProfileEmailOtpState("modal");
+        const dupMsg = "This Email ID is already linked with another account. Only one Email ID can be linked per account.";
+        msgBox.innerText = dupMsg;
+        msgBox.className = "bottom-status-msg error";
+        emailInputEl?.focus();
+        triggerSideToast("Email Already Linked", dupMsg, false);
+        return;
+      }
+
       if (isRenterAccount) {
-        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        if (!cleanEmail) {
           msgBox.innerText = "Please enter a valid Email ID to receive a 4-digit verification OTP.";
           msgBox.className = "bottom-status-msg error";
-          document.getElementById("changeEmailOnlyInput")?.focus();
+          emailInputEl?.focus();
           triggerSideToast("Email ID Required", "Please enter a valid Email ID so we can send your 4-digit OTP.", false);
           return;
         }
@@ -30747,50 +30832,69 @@
         return;
       }
 
-      activeUserFullName = newFullName;
-      if (document.getElementById("profDisplayHeroName")) {
-        document.getElementById("profDisplayHeroName").innerText = newFullName;
-      }
-      if (document.getElementById("profAvatarInitials")) {
-        document.getElementById("profAvatarInitials").innerText = (newFullName[0] || "U").toUpperCase();
-      }
-      activeUserMobile = newMobile;
-      if (cleanEmail) activeUserEmail = cleanEmail;
-      sessionStorage.setItem("active_session_fullname", activeUserFullName);
-      sessionStorage.setItem("active_session_mobile", activeUserMobile);
-      sessionStorage.setItem("active_session_email", activeUserEmail || "");
-      document.getElementById("profViewFullName").value = activeUserFullName;
-      if (document.getElementById("profViewEmail")) {
-        document.getElementById("profViewEmail").value = activeUserEmail || "Not linked";
-        document.getElementById("profViewEmail").title = activeUserEmail || "Not linked";
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Saving...</span>`;
       }
 
-      (DB.users || []).forEach(u => {
-        if (String(u.Username || "").trim().toLowerCase() === String(activeUser || "").trim().toLowerCase()) {
-          u.FullName = newFullName;
-          u.MobileNumber = newMobile;
-          if (cleanEmail) u.Email = cleanEmail;
+      let res = null;
+      try {
+        res = await sendFirebaseAction({
+          action: "changeNameAndMobile",
+          loggedUsername: activeUser,
+          newFullName: newFullName,
+          newMobile: newMobile,
+          newEmail: cleanEmail
+        });
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = `<i class="fa-solid fa-check-circle"></i> Save`;
         }
-      });
-      saveDbSnapshotToCache();
-
-      const res = await sendFirebaseAction({
-        action: "changeNameAndMobile",
-        loggedUsername: activeUser,
-        newFullName: newFullName,
-        newMobile: newMobile,
-        newEmail: cleanEmail
-      });
+      }
 
       if (res && res.status === "success") {
+        activeUserFullName = newFullName;
+        if (document.getElementById("profDisplayHeroName")) {
+          document.getElementById("profDisplayHeroName").innerText = newFullName;
+        }
+        if (document.getElementById("profAvatarInitials")) {
+          document.getElementById("profAvatarInitials").innerText = (newFullName[0] || "U").toUpperCase();
+        }
+        activeUserMobile = newMobile;
+        activeUserEmail = cleanEmail;
+        sessionStorage.setItem("active_session_fullname", activeUserFullName);
+        sessionStorage.setItem("active_session_mobile", activeUserMobile);
+        sessionStorage.setItem("active_session_email", activeUserEmail || "");
+        document.getElementById("profViewFullName").value = activeUserFullName;
+        if (document.getElementById("profViewEmail")) {
+          document.getElementById("profViewEmail").value = activeUserEmail || "Not linked";
+          document.getElementById("profViewEmail").title = activeUserEmail || "Not linked";
+        }
+
+        (DB.users || []).forEach(u => {
+          if (String(u.Username || "").trim().toLowerCase() === String(activeUser || "").trim().toLowerCase()) {
+            u.FullName = newFullName;
+            u.MobileNumber = newMobile;
+            u.Email = cleanEmail;
+          }
+        });
+        saveDbSnapshotToCache();
+
         msgBox.innerText = "Name, Mobile No. & Email updated successfully!";
         msgBox.className = "bottom-status-msg success";
         triggerSideToast("Profile Updated", "Your Profile has been Successfully Updated.", true);
         syncDataLive(true);
       } else {
-        msgBox.innerText = (res && res.message) || "Could not update Name & Email ID.";
+        const errMsg = (res && res.message) || "Could not update Name & Email ID.";
+        msgBox.innerText = errMsg;
         msgBox.className = "bottom-status-msg error";
-        triggerSideToast("Error", (res && res.message) || "Update failed.", false);
+        if (res && res.status === "duplicate") {
+          emailInputEl?.focus();
+          triggerSideToast("Email Already Linked", errMsg, false);
+        } else {
+          triggerSideToast("Error", errMsg, false);
+        }
       }
     }
 
