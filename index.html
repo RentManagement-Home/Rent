@@ -16,10 +16,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
   <!-- Include html2canvas for receipt image rendering & QRious for 100% reliable client-side UPI QR code generation -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js" integrity="sha384-Dr98ddmUw2QkdCarNQ+OL7xLty7cSxgR0T7v1tq4UErS/qLV0132sBYTolRAFuOV" crossorigin="anonymous"></script>
   <script>
     function extractGoogleDriveFileId(rawUrl) {
       if (!rawUrl) return "";
@@ -13616,8 +13616,12 @@
         </div>
 
         <div id="fpOtpStepBox" style="display:none;">
-          <div id="fpOtpSentHint" style="font-size:0.75rem; color:#e0f2fe; font-weight:700; margin-bottom:8px; text-shadow:0 1px 4px rgba(0,0,0,0.85);">
+          <div id="fpOtpSentHint" style="font-size:0.75rem; color:#e0f2fe; font-weight:700; margin-bottom:6px; text-shadow:0 1px 4px rgba(0,0,0,0.85);">
             <i class="fa-solid fa-envelope-circle-check"></i> Enter OTP sent to your Email ID.
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-size:0.72rem; font-weight:700; text-shadow:0 1px 4px rgba(0,0,0,0.85);">
+            <span id="fpOtpCountdownText" style="color:#38bdf8;"></span>
+            <span id="fpResendMetaText" style="color:#cbd5e1;"></span>
           </div>
           <div class="form-group" style="margin-bottom:12px;">
             <div id="fpOtpBoxesGroup" class="fp-otp-boxes-row" role="group" aria-label="4-digit OTP input">
@@ -17330,7 +17334,7 @@
               ? json.users.filter(function(u) { return u && String(u.Username || "").trim().length > 0; })
               : null;
 
-            if (sheetReturnedUsersArray && remoteUsers.length === 0) {
+            if (!json.publicOnly && !json.authRequired && sheetReturnedUsersArray && remoteUsers.length === 0) {
               try {
                 const gasSeedRes = await fetch(GAS_WEB_APP_URL, {
                   method: "POST",
@@ -17538,7 +17542,7 @@
       if (gasRes.unverifiedNoCors || gasRes.syncPending) {
         return {
           ...extras,
-          status: "success",
+          status: "unverified",
           unverifiedNoCors: true,
           syncPending: true,
           message: gasRes.message || "Sent via fallback mode (sync verification pending)."
@@ -17575,7 +17579,18 @@
         String(authenticatedPayload?.pngProofBase64 || "").startsWith("data:") ||
         String(authenticatedPayload?.waterProofBase64 || "").startsWith("data:")
       ));
-      const requiresStrictJson = isDrivePhotoUpload || actName === "changeNameAndMobile" || actName === "checkEmailAvailability" || actName === "sendProfileEmailOtp" || actName === "verifyProfileEmailOtp" || actName === "sendForgotPasswordOtp" || actName === "verifyForgotPasswordOtp";
+      const strictWriteActions = new Set([
+        "changeNameAndMobile", "checkEmailAvailability", "sendProfileEmailOtp", "verifyProfileEmailOtp",
+        "sendForgotPasswordOtp", "verifyForgotPasswordOtp",
+        "createUser", "addUser", "updateUserRole", "toggleUserBlock", "deleteUser",
+        "changePassword", "changeUsername",
+        "recordBill", "updateSingleBill", "deleteBill",
+        "saveRenterProfile", "updateRenterProfile", "deleteRenter", "deleteRenterHistory",
+        "savePaymentProofs", "deletePaymentProof",
+        "saveMaintenanceTickets", "deleteRenterMonthlyPhoto",
+        "addProperty", "updateProperty", "deleteProperty", "addFlat", "deleteFlat"
+      ]);
+      const requiresStrictJson = isDrivePhotoUpload || strictWriteActions.has(actName);
 
       // Serialize Google Apps Script POST calls so concurrent actions never collide on Sheet lock
       const runSheetPost = async function() {
@@ -17666,7 +17681,7 @@
             false
           );
           return {
-            status: "success",
+            status: "unverified",
             unverifiedNoCors: true,
             syncPending: true,
             message: "Sent via fallback mode (sync verification pending)."
@@ -20563,7 +20578,7 @@
       const propSelect = document.getElementById("shiftTargetPropSelect");
       if (propSelect) {
         propSelect.innerHTML = ['<option value="">-- Select Target Property --</option>'].concat(
-          (DB.properties || []).map(p => `<option value="${p.PropertyName}">${p.PropertyName}</option>`)
+          (DB.properties || []).map(p => `<option value="${escapeHtml(p.PropertyName)}">${escapeHtml(p.PropertyName)}</option>`)
         ).join("");
         propSelect.value = selectedFlat.PropertyName || "";
       }
@@ -20593,8 +20608,8 @@
             isSamePropAndFlat(r.PropertyName, r.FlatName, f.PropertyName, f.FlatName) &&
             String(r.Status || "").trim().toLowerCase() === "active"
           );
-          const statusTxt = activeOcc ? `Occupied by ${activeOcc.RenterName}` : "Vacant";
-          return `<option value="${f.FlatName}">Flat ${f.FlatName} (${statusTxt} • Rent: ₹${f.RentAmount || 0})</option>`;
+          const statusTxt = activeOcc ? `Occupied by ${escapeHtml(activeOcc.RenterName)}` : "Vacant";
+          return `<option value="${escapeHtml(f.FlatName)}">Flat ${escapeHtml(f.FlatName)} (${statusTxt} • Rent: ₹${Number(f.RentAmount) || 0})</option>`;
         })
       ).join("");
       handleShiftTargetFlatChange();
@@ -25169,7 +25184,7 @@
                         </div>
                         <div>
                           <div style="font-size:0.83rem; font-weight:800; color:var(--text-main);">#${globalIdx + 1} • ${mMetrics.monthLabel} Receipt</div>
-                          <div style="font-size:0.71rem; color:var(--text-muted);">Flat ${bItem.SnapshotFlatName || bItem.FlatName || targetFlat} (${bItem.SnapshotPropertyName || bItem.PropertyName || targetProp}) • Billed: ₹${mMetrics.standaloneCharge.toLocaleString("en-IN")} • Paid: ₹${mMetrics.paidAmount.toLocaleString("en-IN")}</div>
+                          <div style="font-size:0.71rem; color:var(--text-muted);">Flat ${escapeHtml(bItem.SnapshotFlatName || bItem.FlatName || targetFlat)} (${escapeHtml(bItem.SnapshotPropertyName || bItem.PropertyName || targetProp)}) • Billed: ₹${mMetrics.standaloneCharge.toLocaleString("en-IN")} • Paid: ₹${mMetrics.paidAmount.toLocaleString("en-IN")}</div>
                         </div>
                       </div>
                       <div style="display:flex; align-items:center; gap:8px;">
@@ -25801,14 +25816,14 @@
                             <i class="${cat.icon}"></i>
                           </div>
                           <div>
-                            <div style="font-size:0.86rem; font-weight:900; color:var(--text-main); line-height:1.2;">${cat.title}</div>
+                            <div style="font-size:0.86rem; font-weight:900; color:var(--text-main); line-height:1.2;">${escapeHtml(cat.title)}</div>
                           </div>
                         </div>
                       </div>
 
                       ${isSlotReRequested ? `
                         <div style="padding:7px 10px; border-radius:8px; background:transparent; border:1px solid rgba(245,158,11,0.45); color:#fbbf24; font-size:0.7rem; font-weight:800; margin-bottom:8px;">
-                          <i class="fa-solid fa-rotate"></i> Admin requested a new photo for ${activeUploadMonthLabel}. Please capture via Live Camera.
+                          <i class="fa-solid fa-rotate"></i> Admin requested a new photo for ${escapeHtml(activeUploadMonthLabel)}. Please capture via Live Camera.
                         </div>
                       ` : ""}
 
@@ -25817,20 +25832,20 @@
                           onclick="openPhotoZoomModal('${safeZoomUrl}', '${safeTitleArg}')"
                           style="width:100%; height:148px; border-radius:11px; overflow:hidden; border:1px solid ${cat.border}; background:transparent; cursor:zoom-in; position:relative; margin-bottom:8px;"
                         >
-                          <img src="${displayImgUrl}" alt="${cat.title}" onerror="handleDriveImgFallback(this)" style="width:100%; height:100%; object-fit:cover; display:block;" />
+                          <img src="${escapeHtml(sanitizeSafeUrl(displayImgUrl))}" alt="${escapeHtml(cat.title)}" onerror="handleDriveImgFallback(this)" style="width:100%; height:100%; object-fit:cover; display:block;" />
                           <div style="position:absolute; bottom:6px; right:6px; background:rgba(15,23,42,0.72); color:#fff; font-size:0.65rem; font-weight:800; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:4px;">
                             <i class="fa-solid fa-magnifying-glass-plus"></i> View Photo
                           </div>
                         </div>
                         ${uploadedTimeStr ? `
                           <div style="font-size:0.68rem; color:var(--text-muted); font-weight:700; display:flex; align-items:center; justify-content:flex-end; gap:6px;">
-                            <span>${uploadedTimeStr}</span>
+                            <span>${escapeHtml(uploadedTimeStr)}</span>
                           </div>
                         ` : ""}
                       ` : `
                         <div style="width:100%; height:148px; border-radius:11px; border:1.5px dashed var(--glass-border); background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--text-muted); padding:12px; text-align:center; margin-bottom:8px;">
                           <i class="${cat.icon}" style="font-size:1.5rem; color:${cat.accent}; opacity:0.8;"></i>
-                          <div style="font-size:0.74rem; font-weight:800; color:var(--text-main);">No ${cat.title} for ${activeUploadMonthLabel}</div>
+                          <div style="font-size:0.74rem; font-weight:800; color:var(--text-main);">No ${escapeHtml(cat.title)} for ${escapeHtml(activeUploadMonthLabel)}</div>
                         </div>
                       `}
                     </div>
@@ -28308,7 +28323,7 @@
               <div style="font-weight:900; color:#f87171; font-size:0.86rem; margin-bottom:4px; display:flex; align-items:center; gap:7px;">
                 <i class="fa-solid fa-triangle-exclamation"></i> USER ACCOUNT COMPLETELY BLOCKED
               </div>
-              <div>This user account (<strong>@${state.username || u}</strong>) has been <strong>completely blocked</strong> after repeated failed password attempts. Access is strictly denied. Please contact the Administrator.</div>
+              <div>This user account (<strong>@${escapeHtml(state.username || u)}</strong>) has been <strong>completely blocked</strong> after repeated failed password attempts. Access is strictly denied. Please contact the Administrator.</div>
             </div>
           `;
         }
@@ -28323,7 +28338,7 @@
         if (passEl) passEl.disabled = true;
         if (btn) {
           btn.disabled = true;
-          btn.innerHTML = `<i class="fa-solid fa-lock"></i> Locked (${remainingFormatted})`;
+          btn.innerHTML = `<i class="fa-solid fa-lock"></i> Locked (${escapeHtml(remainingFormatted)})`;
         }
 
         if (bannerEl) {
@@ -28331,10 +28346,10 @@
           bannerEl.innerHTML = `
             <div style="background:rgba(239, 68, 68, 0.16); border:1.5px solid rgba(239, 68, 68, 0.55); border-radius:12px; padding:11px 14px; color:#fecaca; font-size:0.8rem; line-height:1.45; text-align:left; box-shadow:0 8px 20px rgba(239, 68, 68, 0.18);">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:800; color:#f87171; font-size:0.84rem; margin-bottom:4px;">
-                <span><i class="fa-solid fa-shield-halved"></i> Username Locked (${tierLabel})</span>
-                <span style="background:rgba(239,68,68,0.25); padding:2px 8px; border-radius:999px; font-family:monospace; font-size:0.82rem; color:#ffffff;">${remainingFormatted}</span>
+                <span><i class="fa-solid fa-shield-halved"></i> Username Locked (${escapeHtml(tierLabel)})</span>
+                <span style="background:rgba(239,68,68,0.25); padding:2px 8px; border-radius:999px; font-family:monospace; font-size:0.82rem; color:#ffffff;">${escapeHtml(remainingFormatted)}</span>
               </div>
-              <div>Too many failed login attempts for <strong>@${state.username || u}</strong>. Please wait <strong>${remainingFormatted}</strong> for the ${tierLabel.toLowerCase()} lock period to expire before trying again.</div>
+              <div>Too many failed login attempts for <strong>@${escapeHtml(state.username || u)}</strong>. Please wait <strong>${escapeHtml(remainingFormatted)}</strong> for the ${escapeHtml(tierLabel.toLowerCase())} lock period to expire before trying again.</div>
             </div>
           `;
         }
@@ -28368,7 +28383,7 @@
           bannerEl.innerHTML = `
             <div style="background:rgba(245, 158, 11, 0.14); border:1px solid rgba(245, 158, 11, 0.45); border-radius:10px; padding:9px 12px; color:#fde68a; font-size:0.78rem; line-height:1.4; text-align:left;">
               <i class="fa-solid fa-triangle-exclamation" style="color:#fbbf24;"></i>
-              <strong>Security Notice:</strong> ${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"} remaining before a <strong>${nextLockText}</strong> login lock is activated for @${state.username || u}.
+              <strong>Security Notice:</strong> ${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"} remaining before a <strong>${nextLockText}</strong> login lock is activated for @${escapeHtml(state.username || u)}.
             </div>
           `;
         } else {
@@ -29754,8 +29769,8 @@
         div.innerHTML = `
           <div class="prop-icon"><i class="fa-solid ${isSelected ? 'fa-building-circle-check' : 'fa-hotel'}"></i></div>
           <div class="prop-info">
-            <h4>${prop.PropertyName}</h4>
-            <span>UPI: ${prop.UPIID || 'Not set'}</span>
+            <h4>${escapeHtml(prop.PropertyName)}</h4>
+            <span>UPI: ${escapeHtml(prop.UPIID || 'Not set')}</span>
           </div>
         `;
         container.appendChild(div);
@@ -29951,8 +29966,8 @@
         container.innerHTML = `
           <div class="empty-flats-prompt">
             <i class="fa-solid fa-door-closed"></i>
-            <h3>No Flats in ${propertyName}</h3>
-            <p>${isRestrictedRole(activeRole) ? "Your assigned flat could not be found." : `Click the (+) button in the header and select "Add Flat" to create flats for ${propertyName}.`}</p>
+            <h3>No Flats in ${escapeHtml(propertyName)}</h3>
+            <p>${isRestrictedRole(activeRole) ? "Your assigned flat could not be found." : `Click the (+) button in the header and select "Add Flat" to create flats for ${escapeHtml(propertyName)}.`}</p>
           </div>
         `;
         return;
@@ -29978,20 +29993,21 @@
           openFlatDetailsModal(flat, renter);
         };
 
+        const flatAvatarSrc = renter?.ProfileImageURL ? sanitizeSafeUrl(normalizeGoogleDriveImageUrl(renter.ProfileImageURL)) : "";
         card.innerHTML = `
           <div>
             <div class="flat-top-row">
-              <div class="flat-name">Flat ${flat.FlatName}</div>
+              <div class="flat-name">Flat ${escapeHtml(flat.FlatName)}</div>
               <div class="flat-top-badges">
-                <span class="rent-status">Rent: ₹${flat.RentAmount || renter?.RentAmount || 0}/mo</span>
+                <span class="rent-status">Rent: ₹${Number(flat.RentAmount || renter?.RentAmount || 0)}/mo</span>
                 ${statusPillHTML}
               </div>
             </div>
             <div class="renter-identity">
               <div class="renter-avatar">
-                <img onerror="handleDriveImgFallback(this)" src="${renter?.ProfileImageURL ? normalizeGoogleDriveImageUrl(renter.ProfileImageURL) : 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Crect%20width%3D%22150%22%20height%3D%22150%22%20fill%3D%22%231e293b%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2254%22%20r%3D%2226%22%20fill%3D%22%23475569%22%2F%3E%3Cpath%20d%3D%22M30%20132c0-25%2020-42%2045-42s45%2017%2045%2042%22%20fill%3D%22%23475569%22%2F%3E%3Ctext%20x%3D%2275%22%20y%3D%22144%22%20font-family%3D%22sans-serif%22%20font-size%3D%2211%22%20font-weight%3D%22bold%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3ENo%20Profile%20Photo%3C%2Ftext%3E%3C%2Fsvg%3E'}" alt="Avatar">
+                <img onerror="handleDriveImgFallback(this)" src="${escapeHtml(flatAvatarSrc || 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Crect%20width%3D%22150%22%20height%3D%22150%22%20fill%3D%22%231e293b%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2254%22%20r%3D%2226%22%20fill%3D%22%23475569%22%2F%3E%3Cpath%20d%3D%22M30%20132c0-25%2020-42%2045-42s45%2017%2045%2042%22%20fill%3D%22%23475569%22%2F%3E%3Ctext%20x%3D%2275%22%20y%3D%22144%22%20font-family%3D%22sans-serif%22%20font-size%3D%2211%22%20font-weight%3D%22bold%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3ENo%20Profile%20Photo%3C%2Ftext%3E%3C%2Fsvg%3E')}" alt="Avatar">
               </div>
-              <div class="renter-name">${renter ? renter.RenterName : 'Vacant / Ready'}</div>
+              <div class="renter-name">${renter ? escapeHtml(renter.RenterName) : 'Vacant / Ready'}</div>
             </div>
             ${paymentBannerHTML}
           </div>
@@ -30059,7 +30075,7 @@
         if (matchingRenters.length === 0) {
           dropdown.innerHTML = `
             <div style="padding:10px; text-align:center; font-size:0.8rem; color:var(--text-muted);">
-              No active or past tenant found matching "<strong>${query}</strong>"
+              No active or past tenant found matching "<strong>${escapeHtml(query)}</strong>"
             </div>
           `;
           dropdown.classList.add("active");
@@ -30069,7 +30085,7 @@
             const statusLabel = isAct ? "Active Tenant" : "Left / Past Tenant";
             const statusClass = isAct ? "badge-paid" : "badge-unpaid";
             const avatarSrc = (!isPlaceholderImageUrl(r.ProfileImageURL))
-              ? r.ProfileImageURL
+              ? (sanitizeSafeUrl(normalizeGoogleDriveImageUrl(r.ProfileImageURL)) || "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Crect%20width%3D%22150%22%20height%3D%22150%22%20fill%3D%22%231e293b%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2254%22%20r%3D%2226%22%20fill%3D%22%23475569%22%2F%3E%3Cpath%20d%3D%22M30%20132c0-25%2020-42%2045-42s45%2017%2045%2042%22%20fill%3D%22%23475569%22%2F%3E%3Ctext%20x%3D%2275%22%20y%3D%22144%22%20font-family%3D%22sans-serif%22%20font-size%3D%2211%22%20font-weight%3D%22bold%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3ENo%20Profile%20Photo%3C%2Ftext%3E%3C%2Fsvg%3E")
               : "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Crect%20width%3D%22150%22%20height%3D%22150%22%20fill%3D%22%231e293b%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2254%22%20r%3D%2226%22%20fill%3D%22%23475569%22%2F%3E%3Cpath%20d%3D%22M30%20132c0-25%2020-42%2045-42s45%2017%2045%2042%22%20fill%3D%22%23475569%22%2F%3E%3Ctext%20x%3D%2275%22%20y%3D%22144%22%20font-family%3D%22sans-serif%22%20font-size%3D%2211%22%20font-weight%3D%22bold%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3ENo%20Profile%20Photo%3C%2Ftext%3E%3C%2Fsvg%3E";
             const summary = calculateCurrentNetBalanceForRenter(r.PropertyName, r.FlatName, r);
             const balLabel = summary.netBalance > 0
@@ -30080,18 +30096,18 @@
               <div class="search-result-person-item" style="cursor:pointer;" onclick="event.stopPropagation(); openTenantProfileBySearchResultIndex(${idx});">
                 <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
                   <div class="renter-avatar" style="width:42px; height:42px; flex-shrink:0;">
-                    <img src="${avatarSrc}" alt="${r.RenterName || 'Tenant'}">
+                    <img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(r.RenterName || 'Tenant')}">
                   </div>
                   <div style="min-width:0; flex:1;">
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                      <strong style="font-size:0.86rem; color:var(--text-main);">${r.RenterName || 'Unnamed'}</strong>
+                      <strong style="font-size:0.86rem; color:var(--text-main);">${escapeHtml(r.RenterName || 'Unnamed')}</strong>
                       <span class="${statusClass}" style="font-size:0.65rem; padding:2px 6px;">${statusLabel}</span>
                     </div>
                     <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">
-                      <strong>${r.PropertyName || '--'} - Flat ${r.FlatName || '--'}</strong> • <i class="fa-solid fa-phone"></i> ${r.MobileNumber || '--'}
+                      <strong>${escapeHtml(r.PropertyName || '--')} - Flat ${escapeHtml(r.FlatName || '--')}</strong> • <i class="fa-solid fa-phone"></i> ${escapeHtml(r.MobileNumber || '--')}
                     </div>
                     <div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">
-                      Stay: ${formatDateOnly(r.JoinDate)} to ${isAct ? 'Present' : formatDateOnly(r.EndDate)} • <strong>${balLabel}</strong>
+                      Stay: ${escapeHtml(formatDateOnly(r.JoinDate))} to ${isAct ? 'Present' : escapeHtml(formatDateOnly(r.EndDate))} • <strong>${balLabel}</strong>
                     </div>
                   </div>
                 </div>
@@ -30149,15 +30165,15 @@
           const leftIdx = DB.renters.indexOf(matchedLeftRenter);
           const leftRId = String(matchedLeftRenter.RenterID || `IDX-${leftIdx}`).replace(/'/g, "\\'");
           const safeProp = String(flat.PropertyName || "").replace(/'/g, "\\'");
-          const safeFlat = String(flat.FlatName || "").replace(/'/g, "\\'");
-          const safeLeftName = String(matchedLeftRenter.RenterName || "").replace(/'/g, "\\'");
+          const safeFlat = escapeJsAttrArg(flat.FlatName || "");
+          const safeLeftName = escapeJsAttrArg(matchedLeftRenter.RenterName || "");
           leftRenterQuickBar = `
-            <div style="margin-top:10px; padding:8px 10px; border-radius:10px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.28); display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="event.stopPropagation(); openTenantFullProfilePopup('${leftRId}', '${safeProp}', '${safeFlat}', '${safeLeftName}')">
+            <div style="margin-top:10px; padding:8px 10px; border-radius:10px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.28); display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;" onclick="event.stopPropagation(); openTenantFullProfilePopup('${escapeJsAttrArg(leftRId)}', '${escapeJsAttrArg(flat.PropertyName || "")}', '${safeFlat}', '${safeLeftName}')">
               <div style="font-size:0.76rem;">
                 <span class="badge-unpaid" style="font-size:0.65rem; margin-right:4px;">Left Tenant</span>
-                <strong>${matchedLeftRenter.RenterName}</strong> (${matchedLeftRenter.MobileNumber || '--'})
+                <strong>${escapeHtml(matchedLeftRenter.RenterName)}</strong> (${escapeHtml(matchedLeftRenter.MobileNumber || '--')})
               </div>
-              <button type="button" class="btn-primary" style="width:auto; padding:5px 10px; font-size:0.72rem;" onclick="event.stopPropagation(); openTenantFullProfilePopup('${leftRId}', '${safeProp}', '${safeFlat}', '${safeLeftName}')">
+              <button type="button" class="btn-primary" style="width:auto; padding:5px 10px; font-size:0.72rem;" onclick="event.stopPropagation(); openTenantFullProfilePopup('${escapeJsAttrArg(leftRId)}', '${escapeJsAttrArg(flat.PropertyName || "")}', '${safeFlat}', '${safeLeftName}')">
                 <i class="fa-solid fa-id-card"></i> View Profile
               </button>
             </div>
@@ -30167,20 +30183,21 @@
         const card = document.createElement("div");
         card.className = `flat-card-merged ${statusClass}`;
         card.onclick = () => openFlatDetailsModal(flat, renter);
+        const searchFlatAvatar = renter?.ProfileImageURL ? sanitizeSafeUrl(normalizeGoogleDriveImageUrl(renter.ProfileImageURL)) : "";
         card.innerHTML = `
           <div>
             <div class="flat-top-row">
-              <div class="flat-name">${flat.PropertyName} - Flat ${flat.FlatName}</div>
+              <div class="flat-name">${escapeHtml(flat.PropertyName)} - Flat ${escapeHtml(flat.FlatName)}</div>
               <div class="flat-top-badges">
-                <span class="rent-status">₹${flat.RentAmount || 0}/mo</span>
+                <span class="rent-status">₹${Number(flat.RentAmount) || 0}/mo</span>
                 ${statusPillHTML}
               </div>
             </div>
             <div class="renter-identity">
               <div class="renter-avatar">
-                <img onerror="handleDriveImgFallback(this)" src="${renter?.ProfileImageURL ? normalizeGoogleDriveImageUrl(renter.ProfileImageURL) : 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Crect%20width%3D%22150%22%20height%3D%22150%22%20fill%3D%22%231e293b%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2254%22%20r%3D%2226%22%20fill%3D%22%23475569%22%2F%3E%3Cpath%20d%3D%22M30%20132c0-25%2020-42%2045-42s45%2017%2045%2042%22%20fill%3D%22%23475569%22%2F%3E%3Ctext%20x%3D%2275%22%20y%3D%22144%22%20font-family%3D%22sans-serif%22%20font-size%3D%2211%22%20font-weight%3D%22bold%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3ENo%20Profile%20Photo%3C%2Ftext%3E%3C%2Fsvg%3E'}" alt="Avatar">
+                <img onerror="handleDriveImgFallback(this)" src="${escapeHtml(searchFlatAvatar || 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Crect%20width%3D%22150%22%20height%3D%22150%22%20fill%3D%22%231e293b%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2254%22%20r%3D%2226%22%20fill%3D%22%23475569%22%2F%3E%3Cpath%20d%3D%22M30%20132c0-25%2020-42%2045-42s45%2017%2045%2042%22%20fill%3D%22%23475569%22%2F%3E%3Ctext%20x%3D%2275%22%20y%3D%22144%22%20font-family%3D%22sans-serif%22%20font-size%3D%2211%22%20font-weight%3D%22bold%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3ENo%20Profile%20Photo%3C%2Ftext%3E%3C%2Fsvg%3E')}" alt="Avatar">
               </div>
-              <div class="renter-name">${renter ? renter.RenterName : 'Vacant / Ready'}</div>
+              <div class="renter-name">${renter ? escapeHtml(renter.RenterName) : 'Vacant / Ready'}</div>
             </div>
             ${paymentBannerHTML}
             ${leftRenterQuickBar}
@@ -31123,11 +31140,11 @@
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:0.72rem; font-weight:800; color:var(--primary); min-width:26px;">#${serialNum}</span>
               <div>
-                <div><strong>${fullName}</strong> <span style="color:var(--text-muted); font-size:0.75rem;">(@${uName})</span></div>
-                <div style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-regular fa-clock"></i> ${timeStr}</div>
+                <div><strong>${escapeHtml(fullName)}</strong> <span style="color:var(--text-muted); font-size:0.75rem;">(@${escapeHtml(uName)})</span></div>
+                <div style="font-size:0.72rem; color:var(--text-muted);"><i class="fa-regular fa-clock"></i> ${escapeHtml(timeStr)}</div>
               </div>
             </div>
-            <span class="role-badge"><i class="fa-solid fa-lock" style="font-size:0.65rem; margin-right:3px;"></i>${role}</span>
+            <span class="role-badge"><i class="fa-solid fa-lock" style="font-size:0.65rem; margin-right:3px;"></i>${escapeHtml(role)}</span>
           </div>
         `;
       }).join("");
@@ -31167,12 +31184,12 @@
         statusEl.style.background = "rgba(239, 68, 68, 0.16)";
         statusEl.style.color = "#fca5a5";
         statusEl.style.border = "1px solid rgba(239, 68, 68, 0.45)";
-        statusEl.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> User ID <strong>@${existingUser.Username}</strong> already exists for Aadhaar ${digits}. Only one unique ID is allowed per Aadhaar number.`;
+        statusEl.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> User ID <strong>@${escapeHtml(existingUser.Username)}</strong> already exists for Aadhaar ${escapeHtml(digits)}. Only one unique ID is allowed per Aadhaar number.`;
       } else {
         statusEl.style.background = "rgba(16, 185, 129, 0.14)";
         statusEl.style.color = "#6ee7b7";
         statusEl.style.border = "1px solid rgba(16, 185, 129, 0.4)";
-        statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Aadhaar ${digits} is eligible for a new unique Renter User ID.`;
+        statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Aadhaar ${escapeHtml(digits)} is eligible for a new unique Renter User ID.`;
       }
     }
 
@@ -31410,7 +31427,7 @@
       const currentProp = propSelect.value;
       const props = DB.properties || [];
       propSelect.innerHTML = props.length > 0
-        ? props.map(p => `<option value="${p.PropertyName}">${p.PropertyName}</option>`).join("")
+        ? props.map(p => `<option value="${escapeHtml(p.PropertyName)}">${escapeHtml(p.PropertyName)}</option>`).join("")
         : `<option value="">No Properties Available</option>`;
 
       if (currentProp && props.some(p => p.PropertyName === currentProp)) {
@@ -31422,7 +31439,7 @@
         String(f.PropertyName || "").trim().toLowerCase() === String(chosenProp || "").trim().toLowerCase()
       );
       flatSelect.innerHTML = matchingFlats.length > 0
-        ? matchingFlats.map(f => `<option value="${f.FlatName}">Flat ${f.FlatName}</option>`).join("")
+        ? matchingFlats.map(f => `<option value="${escapeHtml(f.FlatName)}">Flat ${escapeHtml(f.FlatName)}</option>`).join("")
         : `<option value="">No Flats in Selected Property</option>`;
     }
 
@@ -32247,8 +32264,8 @@
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
               <div>
                 <div>
-                  <strong>${u.FullName || uName}</strong>
-                  <span style="color:var(--text-muted); font-size:0.76rem;">(@${uName})</span>
+                  <strong>${escapeHtml(u.FullName || uName)}</strong>
+                  <span style="color:var(--text-muted); font-size:0.76rem;">(@${escapeHtml(uName)})</span>
                   ${isBlocked ? '<span style="font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:10px; background:rgba(239,68,68,0.22); color:#ef4444; border:1px solid rgba(239,68,68,0.45); margin-left:6px;"><i class="fa-solid fa-ban"></i> BLOCKED</span>' : ''}
                   ${isCurrentLoggedUser ? `<span style="font-size:0.66rem; color:var(--accent-green); font-weight:800; margin-left:4px;">(You)</span>` : ''}
                 </div>
@@ -34700,8 +34717,12 @@
         triggerSideToast("Photo Downloaded", `Saved ${cleanFileName} to your device!`, true);
       } catch (e) {
         // Fallback: draw onto canvas or trigger direct download anchor
+        const safeDownloadUrl = sanitizeSafeUrl(imageUrl);
+        if (!safeDownloadUrl) {
+          return triggerSideToast("Invalid URL", "Unable to download photo from an unsupported URL.", false);
+        }
         const a = document.createElement("a");
-        a.href = imageUrl;
+        a.href = safeDownloadUrl;
         a.download = cleanFileName;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
@@ -36126,8 +36147,12 @@
           "warning"
         );
       }
+      const safeTargetUrl = sanitizeSafeUrl(targetUrl);
+      if (!safeTargetUrl) {
+        return triggerSideToast("Invalid Download Link", "The configured download link is not a valid URL.", false);
+      }
       const a = document.createElement("a");
-      a.href = targetUrl;
+      a.href = safeTargetUrl;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       if (isAndroid && /\.apk(\?|#|$)/i.test(targetUrl)) {
@@ -37239,16 +37264,16 @@
             </div>
           </td>
           <td>${carryText}</td>
-          <td><strong>₹${bill.TotalBilled}</strong></td>
+          <td><strong>₹${Number(bill.TotalBilled) || 0}</strong></td>
           <td>
-            <div><strong>₹${bill.PaidAmount}</strong> (${bill.PaymentMode})</div>
-            ${paidDateDisplay && paidDateDisplay !== '--' ? `<div style="font-size:0.68rem; color:var(--text-muted); margin-top:2px;"><i class="fa-regular fa-calendar-check"></i> ${paidDateDisplay}</div>` : ''}
+            <div><strong>₹${Number(bill.PaidAmount) || 0}</strong> (${escapeHtml(bill.PaymentMode || "")})</div>
+            ${paidDateDisplay && paidDateDisplay !== '--' ? `<div style="font-size:0.68rem; color:var(--text-muted); margin-top:2px;"><i class="fa-regular fa-calendar-check"></i> ${escapeHtml(paidDateDisplay)}</div>` : ''}
             ${splitsCount > 0 ? `<div style="font-size:0.66rem; color:#10b981; font-weight:700; margin-top:2px;"><i class="fa-solid fa-layer-group"></i> ${splitsCount} Installment(s)</div>` : ''}
           </td>
-          <td><span class="${statusInfo.badgeClass}">${statusInfo.text}</span></td>
+          <td><span class="${statusInfo.badgeClass}">${escapeHtml(statusInfo.text)}</span></td>
           <td>
             <div class="history-actions-cell" style="flex-wrap:wrap; gap:4px;">
-              <button type="button" class="btn-ledger-action receipt-btn" onclick="openBillReceiptModal('${bill.BillID}', '${cleanMonth}')">
+              <button type="button" class="btn-ledger-action receipt-btn" onclick="openBillReceiptModal('${escapeJsAttrArg(bill.BillID)}', '${escapeJsAttrArg(cleanMonth)}')">
                 <i class="fa-solid fa-receipt"></i> Receipt
               </button>
               ${(activeRole === "Admin" || (activeRole === "Manager" && hasManagerPermission("billing"))) ? `
@@ -37956,14 +37981,14 @@
           </div>
 
           <div class="receipt-line" id="row_rec_upi">
-            <span>Pay via UPI (${upiName || 'N/A'}):</span>
-            <strong style="color:var(--primary);">${upiId || 'N/A'}</strong>
+            <span>Pay via UPI (${escapeHtml(upiName || 'N/A')}):</span>
+            <strong style="color:var(--primary);">${escapeHtml(upiId || 'N/A')}</strong>
           </div>
 
           ${bill.Notes ? `
           <div class="receipt-line" id="row_rec_notes">
             <span>Notes:</span>
-            <span>${bill.Notes}</span>
+            <span>${escapeHtml(bill.Notes)}</span>
           </div>` : ''}
         </div>
 
@@ -38947,33 +38972,6 @@
         .map((r, originalIdx) => ({ r, rId: r.RenterID || `IDX-${originalIdx}` }))
         .filter(item => isSamePropAndFlat(item.r.PropertyName, item.r.FlatName, prop, flat));
 
-      // Group B: Update Previous Tenant History Archive Summary Banner
-      const totalTenantsEl = document.getElementById("rhTotalTenantsStat");
-      const pastTenantsEl = document.getElementById("rhPastTenantsStat");
-      const pastUnpaidEl = document.getElementById("rhPastUnpaidStat");
-      if (totalTenantsEl || pastTenantsEl || pastUnpaidEl) {
-        let pastCount = 0;
-        let pastUnpaidTotal = 0;
-        allFlatRenters.forEach(item => {
-          const isAct = String(item.r.Status || "").trim().toLowerCase() === "active";
-          if (!isAct) {
-            pastCount++;
-            const rBills = sortBillsChronologically(getBillsForSpecificRenter(prop, flat, item.r));
-            let sBilled = 0, sPaid = 0;
-            rBills.forEach((b, bIdx) => {
-              const openingCarry = bIdx === 0 ? (parseFloat(b.PrevCarryBalance ?? b.PrevPending) || 0) : 0;
-              sBilled += (getBillStandaloneMonthlyCharge(b) + openingCarry);
-              sPaid += parseFloat(b.PaidAmount) || 0;
-            });
-            const bal = sBilled - sPaid;
-            if (bal > 0) pastUnpaidTotal += bal;
-          }
-        });
-        if (totalTenantsEl) totalTenantsEl.innerText = String(allFlatRenters.length);
-        if (pastTenantsEl) pastTenantsEl.innerText = String(pastCount);
-        if (pastUnpaidEl) pastUnpaidEl.innerText = "₹ " + Math.round(pastUnpaidTotal).toLocaleString("en-IN");
-      }
-
       const filteredRenters = allFlatRenters.filter(item =>
         doesRenterMatchHistoryFilters(item.r, prop, flat, searchQuery, fromDateStr, toDateStr)
       );
@@ -39010,15 +39008,15 @@
                     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:var(--bg-input); border:1px solid var(--glass-border); border-radius:10px; padding:8px 12px; cursor:pointer;" onclick="event.stopPropagation(); openTenantProfileByHistorySearchIndex(${idx})">
                       <div style="display:flex; align-items:center; gap:10px;">
                         <div class="renter-avatar" style="width:40px; height:40px; flex-shrink:0;">
-                          <img src="${avatarSrc}" alt="${r.RenterName || 'Tenant'}" onerror="handleDriveImgFallback(this)">
+                          <img src="${escapeHtml(sanitizeSafeUrl(avatarSrc))}" alt="${escapeHtml(r.RenterName || 'Tenant')}" onerror="handleDriveImgFallback(this)">
                         </div>
                         <div>
                           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                            <strong style="font-size:0.88rem;">${r.RenterName || 'Unnamed Tenant'}</strong>
+                            <strong style="font-size:0.88rem;">${escapeHtml(r.RenterName || 'Unnamed Tenant')}</strong>
                             <span class="${statusCls}" style="font-size:0.68rem;">${statusBadge}</span>
                           </div>
                           <div style="font-size:0.75rem; color:var(--text-muted);">
-                            <i class="fa-solid fa-phone"></i> ${r.MobileNumber || '--'} &nbsp;|&nbsp; Stay: ${r.JoinDate || '--'} to ${isAct ? 'Present' : (r.EndDate || 'Left')}
+                            <i class="fa-solid fa-phone"></i> ${escapeHtml(r.MobileNumber || '--')} &nbsp;|&nbsp; Stay: ${escapeHtml(r.JoinDate || '--')} to ${isAct ? 'Present' : escapeHtml(r.EndDate || 'Left')}
                           </div>
                         </div>
                       </div>
@@ -39154,10 +39152,10 @@
               return `
                 <div style="padding:9px 0; border-bottom:1px solid var(--glass-border);">
                   <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-                    <span><strong>${formatMonthLabel(cleanM)}</strong> — Rent: ₹${b.BaseRent || 0} | Total Billed: <strong>₹${b.TotalBilled}</strong> | Paid: ₹${b.PaidAmount} (${b.PaymentMode})</span>
+                    <span><strong>${escapeHtml(formatMonthLabel(cleanM))}</strong> — Rent: ₹${Number(b.BaseRent) || 0} | Total Billed: <strong>₹${Number(b.TotalBilled) || 0}</strong> | Paid: ₹${Number(b.PaidAmount) || 0} (${escapeHtml(b.PaymentMode || '')})</span>
                     <div style="display:flex; align-items:center; gap:8px;">
-                      <span class="${stInfo.badgeClass}">${stInfo.text}</span>
-                      <button type="button" class="btn-ledger-action receipt-btn" onclick="openBillReceiptModal('${b.BillID}', '${cleanM}')">
+                      <span class="${stInfo.badgeClass}">${escapeHtml(stInfo.text)}</span>
+                      <button type="button" class="btn-ledger-action receipt-btn" onclick="openBillReceiptModal('${escapeJsAttrArg(b.BillID)}', '${escapeJsAttrArg(cleanM)}')">
                         <i class="fa-solid fa-receipt"></i> Receipt
                       </button>
                     </div>
@@ -39189,18 +39187,18 @@
             <!-- Requirement 8: Concise Renter Card (Name, Mobile, Aadhaar, Stay Month/Year Only) -->
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
               <div class="renter-avatar" style="width:52px; height:52px; flex-shrink:0; cursor:pointer;" onclick="openTenantFullProfilePopup('${safeId}', '${safeProp}', '${safeFlat}', '${safeName}')">
-                <img src="${avatarSrc}" alt="${targetRenter.RenterName || 'Tenant'}" onerror="handleDriveImgFallback(this)">
+                <img src="${escapeHtml(sanitizeSafeUrl(avatarSrc))}" alt="${escapeHtml(targetRenter.RenterName || 'Tenant')}" onerror="handleDriveImgFallback(this)">
               </div>
               <div style="flex:1; min-width:200px;">
                 <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-                  <h3 style="font-size:1.05rem; font-weight:800; margin:0;">${targetRenter.RenterName || 'Unnamed Tenant'}</h3>
+                  <h3 style="font-size:1.05rem; font-weight:800; margin:0;">${escapeHtml(targetRenter.RenterName || 'Unnamed Tenant')}</h3>
                   <span class="${statusBadgeClass}" style="font-size:0.72rem;">${statusBadgeText}</span>
                 </div>
                 <!-- Only Name, Mobile, Aadhaar, Stay Duration (Month & Year Only, NO Time) -->
                 <div style="display:flex; flex-wrap:wrap; gap:10px 18px; font-size:0.78rem; color:var(--text-muted); margin-top:5px;">
-                  <span><i class="fa-solid fa-phone" style="color:var(--primary);"></i> <strong>Mobile:</strong> ${targetRenter.MobileNumber || '--'} ${targetRenter.AltMobileNumber ? ' / ' + targetRenter.AltMobileNumber : ''}</span>
-                  <span><i class="fa-solid fa-id-card" style="color:var(--primary);"></i> <strong>Aadhaar:</strong> ${targetRenter.IdentityDocNumber || '--'}</span>
-                  <span><i class="fa-regular fa-calendar-check" style="color:var(--primary);"></i> <strong>Stay Duration:</strong> ${stayDurationLabel}</span>
+                  <span><i class="fa-solid fa-phone" style="color:var(--primary);"></i> <strong>Mobile:</strong> ${escapeHtml(targetRenter.MobileNumber || '--')} ${targetRenter.AltMobileNumber ? ' / ' + escapeHtml(targetRenter.AltMobileNumber) : ''}</span>
+                  <span><i class="fa-solid fa-id-card" style="color:var(--primary);"></i> <strong>Aadhaar:</strong> ${escapeHtml(targetRenter.IdentityDocNumber || '--')}</span>
+                  <span><i class="fa-regular fa-calendar-check" style="color:var(--primary);"></i> <strong>Stay Duration:</strong> ${escapeHtml(stayDurationLabel)}</span>
                 </div>
               </div>
 
@@ -39418,10 +39416,10 @@
             return `
               <div style="padding:10px; border-bottom:1px solid var(--glass-border);">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                  <span><strong>${formatMonthLabel(cleanM)}</strong> — Rent: ₹${b.BaseRent || 0} | Total: <strong>₹${b.TotalBilled}</strong> | Paid: ₹${b.PaidAmount} (${b.PaymentMode || 'UPI'})</span>
+                  <span><strong>${escapeHtml(formatMonthLabel(cleanM))}</strong> — Rent: ₹${Number(b.BaseRent) || 0} | Total: <strong>₹${Number(b.TotalBilled) || 0}</strong> | Paid: ₹${Number(b.PaidAmount) || 0} (${escapeHtml(b.PaymentMode || 'UPI')})</span>
                   <div style="display:flex; align-items:center; gap:6px;">
-                    <span class="${stInfo.badgeClass}">${stInfo.text}</span>
-                    <button type="button" class="btn-ledger-action receipt-btn" onclick="openBillReceiptModal('${b.BillID}', '${cleanM}')">
+                    <span class="${stInfo.badgeClass}">${escapeHtml(stInfo.text)}</span>
+                    <button type="button" class="btn-ledger-action receipt-btn" onclick="openBillReceiptModal('${escapeJsAttrArg(b.BillID)}', '${escapeJsAttrArg(cleanM)}')">
                       <i class="fa-solid fa-receipt"></i> Receipt
                     </button>
                   </div>
@@ -39440,37 +39438,37 @@
         contentEl.innerHTML = `
           <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-bottom:14px; border-bottom:1px solid var(--glass-border); margin-bottom:14px; padding-right:34px;">
             <div class="renter-avatar" style="width:64px; height:64px; flex-shrink:0;">
-              <img src="${profileImgSrc}" alt="${targetRenter.RenterName || 'Tenant'}" onerror="handleDriveImgFallback(this)">
+              <img src="${escapeHtml(sanitizeSafeUrl(profileImgSrc))}" alt="${escapeHtml(targetRenter.RenterName || 'Tenant')}" onerror="handleDriveImgFallback(this)">
             </div>
             <div style="flex:1; min-width:200px;">
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <h3 style="font-size:1.2rem; font-weight:800;">${targetRenter.RenterName || 'Unnamed Tenant'}</h3>
+                <h3 style="font-size:1.2rem; font-weight:800;">${escapeHtml(targetRenter.RenterName || 'Unnamed Tenant')}</h3>
                 <span class="${statusBadgeClass}" style="font-size:0.74rem;">${statusBadgeText}</span>
               </div>
               <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
-                <strong>${prop} — Flat ${flat}</strong> &nbsp;|&nbsp; Stay: <strong>${formatDateOnly(targetRenter.JoinDate)}</strong> to <strong>${isAct ? 'Present' : formatDateOnly(targetRenter.EndDate)}</strong>
+                <strong>${escapeHtml(prop)} — Flat ${escapeHtml(flat)}</strong> &nbsp;|&nbsp; Stay: <strong>${escapeHtml(formatDateOnly(targetRenter.JoinDate))}</strong> to <strong>${isAct ? 'Present' : escapeHtml(formatDateOnly(targetRenter.EndDate))}</strong>
               </div>
             </div>
           </div>
 
           <!-- Personal, KYC & Utility Details Grid -->
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; background:var(--bg-input); border:1px solid var(--glass-border); border-radius:12px; padding:14px; font-size:0.82rem; margin-bottom:14px;">
-            <div><span style="color:var(--text-muted);">Full Name:</span> <strong>${targetRenter.RenterName || '--'}</strong></div>
+            <div><span style="color:var(--text-muted);">Full Name:</span> <strong>${escapeHtml(targetRenter.RenterName || '--')}</strong></div>
             <div><span style="color:var(--text-muted);">Status:</span> <strong>${statusBadgeText}</strong></div>
-            <div><span style="color:var(--text-muted);">Property &amp; Flat:</span> <strong>${prop} - Flat ${flat}</strong></div>
-            <div><span style="color:var(--text-muted);">Mobile Number:</span> <strong>${targetRenter.MobileNumber || '--'}</strong></div>
-            <div><span style="color:var(--text-muted);">Alt. Mobile Number:</span> <strong>${targetRenter.AltMobileNumber || '--'}</strong></div>
-            <div><span style="color:var(--text-muted);">Aadhaar / ID No:</span> <strong>${targetRenter.IdentityDocNumber || '--'}</strong></div>
-            <div><span style="color:var(--text-muted);">Permanent Address:</span> <strong>${targetRenter.Address || '--'}</strong></div>
-            <div><span style="color:var(--text-muted);">Rent Payment Mode:</span> <strong>${targetRenter.RentPaymentTiming || '--'}</strong></div>
-            <div><span style="color:var(--text-muted);">Total Family Members:</span> <strong>${targetRenter.TotalFamilyMembers || '1'}</strong></div>
-            <div><span style="color:var(--text-muted);">Join Date:</span> <strong>${formatDateOnly(targetRenter.JoinDate)}</strong></div>
-            <div><span style="color:var(--text-muted);">End / Left Date:</span> <strong>${isAct ? 'Active (Present)' : formatDateOnly(targetRenter.EndDate)}</strong></div>
-            <div><span style="color:var(--text-muted);">Monthly Base Rent:</span> <strong>₹${targetRenter.RentAmount ?? flatObj?.RentAmount ?? 0}</strong></div>
+            <div><span style="color:var(--text-muted);">Property &amp; Flat:</span> <strong>${escapeHtml(prop)} - Flat ${escapeHtml(flat)}</strong></div>
+            <div><span style="color:var(--text-muted);">Mobile Number:</span> <strong>${escapeHtml(targetRenter.MobileNumber || '--')}</strong></div>
+            <div><span style="color:var(--text-muted);">Alt. Mobile Number:</span> <strong>${escapeHtml(targetRenter.AltMobileNumber || '--')}</strong></div>
+            <div><span style="color:var(--text-muted);">Aadhaar / ID No:</span> <strong>${escapeHtml(targetRenter.IdentityDocNumber || '--')}</strong></div>
+            <div><span style="color:var(--text-muted);">Permanent Address:</span> <strong>${escapeHtml(targetRenter.Address || '--')}</strong></div>
+            <div><span style="color:var(--text-muted);">Rent Payment Mode:</span> <strong>${escapeHtml(targetRenter.RentPaymentTiming || '--')}</strong></div>
+            <div><span style="color:var(--text-muted);">Total Family Members:</span> <strong>${escapeHtml(targetRenter.TotalFamilyMembers || '1')}</strong></div>
+            <div><span style="color:var(--text-muted);">Join Date:</span> <strong>${escapeHtml(formatDateOnly(targetRenter.JoinDate))}</strong></div>
+            <div><span style="color:var(--text-muted);">End / Left Date:</span> <strong>${isAct ? 'Active (Present)' : escapeHtml(formatDateOnly(targetRenter.EndDate))}</strong></div>
+            <div><span style="color:var(--text-muted);">Monthly Base Rent:</span> <strong>₹${Number(targetRenter.RentAmount ?? flatObj?.RentAmount ?? 0)}</strong></div>
             <div><span style="color:var(--text-muted);">Fixed Rates (E / P / W):</span> <strong>₹${elecRateVal !== "" ? elecRateVal : 0} / ₹${pngRateVal !== "" ? pngRateVal : 0} / ₹${waterRateVal !== "" ? waterRateVal : 0}</strong></div>
-            <div><span style="color:var(--text-muted);">Elec Meter No:</span> <strong>${targetRenter.ElecMeterNumber || flatObj?.ElecMeterNumber || '--'}</strong></div>
-            <div><span style="color:var(--text-muted);">PNG No &amp; Meter:</span> <strong>${targetRenter.PNGNumber || '--'} (${targetRenter.PNGMeterNumber || '--'})</strong></div>
-            <div><span style="color:var(--text-muted);">Water No &amp; Meter:</span> <strong>${targetRenter.WaterNumber || '--'} (${targetRenter.WaterMeterNumber || '--'})</strong></div>
+            <div><span style="color:var(--text-muted);">Elec Meter No:</span> <strong>${escapeHtml(targetRenter.ElecMeterNumber || flatObj?.ElecMeterNumber || '--')}</strong></div>
+            <div><span style="color:var(--text-muted);">PNG No &amp; Meter:</span> <strong>${escapeHtml(targetRenter.PNGNumber || '--')} (${escapeHtml(targetRenter.PNGMeterNumber || '--')})</strong></div>
+            <div><span style="color:var(--text-muted);">Water No &amp; Meter:</span> <strong>${escapeHtml(targetRenter.WaterNumber || '--')} (${escapeHtml(targetRenter.WaterMeterNumber || '--')})</strong></div>
           </div>
 
           <!-- Uploaded Profile Render & Aadhaar Documents (Front & Back • Click to Zoom + Download) -->
@@ -39478,7 +39476,7 @@
             <div class="matrix-col photo-card-profile" style="padding:10px; text-align:center;">
               <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">1. Renter Profile Photo</div>
               <div class="image-frame-container zoomable-photo-frame" style="height:130px; margin-bottom:6px;" onclick="openPhotoZoomModal('${escapeJsAttrArg(profileImgSrc)}', '${escapeJsAttrArg((targetRenter.RenterName || 'Tenant') + ' — Profile Photo')}')">
-                <img src="${profileImgSrc}" alt="Profile Photo" onerror="handleDriveImgFallback(this)">
+                <img src="${escapeHtml(sanitizeSafeUrl(profileImgSrc))}" alt="Profile Photo" onerror="handleDriveImgFallback(this)">
                 <span class="zoomable-photo-badge"><i class="fa-solid fa-magnifying-glass-plus"></i> Click to Zoom</span>
               </div>
               ${isPhotoDownloadAllowedForCurrentUser() && !isPlaceholderImageUrl(profileImgSrc) ? `<button type="button" class="btn-ledger-action admin-only" style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.4); padding:4px 10px; font-size:0.72rem; font-weight:700;" onclick="downloadRenterDocumentPhoto('profile', '${escapeJsAttrArg(profileImgSrc)}', '${escapeJsAttrArg(targetRenter.RenterName || 'Tenant')}')"><i class="fa-solid fa-download"></i> Download Photo</button>` : ''}
@@ -39486,7 +39484,7 @@
             <div class="matrix-col photo-card-aadhaar" style="padding:10px; text-align:center;">
               <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">2. Aadhaar Card (Front Side)</div>
               <div class="image-frame-container zoomable-photo-frame" style="height:130px; margin-bottom:6px;" onclick="openPhotoZoomModal('${escapeJsAttrArg(identityImgSrc)}', '${escapeJsAttrArg((targetRenter.RenterName || 'Tenant') + ' — Aadhaar Card (Front Side)')}')">
-                <img src="${identityImgSrc}" alt="Aadhaar / ID Document (Front)" onerror="handleDriveImgFallback(this)">
+                <img src="${escapeHtml(sanitizeSafeUrl(identityImgSrc))}" alt="Aadhaar / ID Document (Front)" onerror="handleDriveImgFallback(this)">
                 <span class="zoomable-photo-badge"><i class="fa-solid fa-magnifying-glass-plus"></i> Click to Zoom</span>
               </div>
               ${isPhotoDownloadAllowedForCurrentUser() && !isPlaceholderImageUrl(identityImgSrc) ? `<button type="button" class="btn-ledger-action admin-only" style="background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.4); padding:4px 10px; font-size:0.72rem; font-weight:700;" onclick="downloadRenterDocumentPhoto('identity', '${escapeJsAttrArg(identityImgSrc)}', '${escapeJsAttrArg(targetRenter.RenterName || 'Tenant')}')"><i class="fa-solid fa-download"></i> Download Front</button>` : ''}
@@ -39494,7 +39492,7 @@
             <div class="matrix-col photo-card-aadhaar" style="padding:10px; text-align:center;">
               <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">3. Aadhaar Card (Back Side)</div>
               <div class="image-frame-container zoomable-photo-frame" style="height:130px; margin-bottom:6px;" onclick="openPhotoZoomModal('${escapeJsAttrArg(identityBackImgSrc)}', '${escapeJsAttrArg((targetRenter.RenterName || 'Tenant') + ' — Aadhaar Card (Back Side)')}')">
-                <img src="${identityBackImgSrc}" alt="Aadhaar / ID Document (Back)" onerror="handleDriveImgFallback(this)">
+                <img src="${escapeHtml(sanitizeSafeUrl(identityBackImgSrc))}" alt="Aadhaar / ID Document (Back)" onerror="handleDriveImgFallback(this)">
                 <span class="zoomable-photo-badge"><i class="fa-solid fa-magnifying-glass-plus"></i> Click to Zoom</span>
               </div>
               ${isPhotoDownloadAllowedForCurrentUser() && !isPlaceholderImageUrl(identityBackImgSrc) ? `<button type="button" class="btn-ledger-action admin-only" style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.4); padding:4px 10px; font-size:0.72rem; font-weight:700;" onclick="downloadRenterDocumentPhoto('identity_back', '${escapeJsAttrArg(identityBackImgSrc)}', '${escapeJsAttrArg(targetRenter.RenterName || 'Tenant')}')"><i class="fa-solid fa-download"></i> Download Back</button>` : ''}
@@ -40778,7 +40776,7 @@
       if (propSel) {
         const opts = ['<option value="">-- Select Property (*) --</option>'];
         sortPropertiesAlphabetically(DB.properties).forEach(p => {
-          opts.push(`<option value="${p.PropertyName}">${p.PropertyName}</option>`);
+          opts.push(`<option value="${escapeHtml(p.PropertyName)}">${escapeHtml(p.PropertyName)}</option>`);
         });
         propSel.innerHTML = opts.join("");
       }
@@ -41105,7 +41103,7 @@
 
       const filterOptions = ['<option value="ALL">All Partners (Complete View — ' + list.length + ' Plots)</option>'];
       partners.forEach(p => {
-        filterOptions.push(`<option value="${p.name.replace(/"/g, '&quot;')}">${p.name} (${p.count} Plot${p.count > 1 ? 's' : ''})</option>`);
+        filterOptions.push(`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} (${p.count} Plot${p.count > 1 ? 's' : ''})</option>`);
       });
 
       const modalFilter = document.getElementById("khetModalPartnerFilter");
@@ -41118,7 +41116,7 @@
       if (quickSel) {
         const qOpts = ['<option value="">-- Select Existing Partner --</option>'];
         partners.forEach(p => {
-          qOpts.push(`<option value="${p.name.replace(/"/g, '&quot;')}">${p.name} ${p.mobile ? '(' + p.mobile + ')' : ''}</option>`);
+          qOpts.push(`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} ${p.mobile ? '(' + escapeHtml(p.mobile) + ')' : ''}</option>`);
         });
         quickSel.innerHTML = qOpts.join("");
       }
@@ -42258,12 +42256,12 @@
           </div>
           <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
             <div class="renter-avatar" style="width:44px; height:44px; flex-shrink:0;">
-              <img src="${avatarSrc}" alt="${consolidatedData.RenterName || 'Tenant'}">
+              <img src="${escapeHtml(sanitizeSafeUrl(avatarSrc))}" alt="${escapeHtml(consolidatedData.RenterName || 'Tenant')}">
             </div>
             <div style="font-size:0.78rem; line-height:1.35;">
-              <div><strong>${consolidatedData.RenterName || 'Saved Renter'}</strong> <span class="badge-unpaid" style="font-size:0.65rem; margin-left:4px;">${pastRenter.Status || 'Previous Stay'}</span></div>
-              <div style="color:var(--text-muted);">Recorded Locations: <strong>${staysLocationsSummary}</strong> • Phone: ${sanitizeContactPhoneDisplay(consolidatedData.MobileNumber) || '--'}</div>
-              <div style="color:var(--text-muted);">Last Stay: ${formatDateOnly(pastRenter.JoinDate)} to ${formatDateOnly(pastRenter.EndDate) || 'Present'} • Past Bills: <strong>${pastBills.length}</strong></div>
+              <div><strong>${escapeHtml(consolidatedData.RenterName || 'Saved Renter')}</strong> <span class="badge-unpaid" style="font-size:0.65rem; margin-left:4px;">${escapeHtml(pastRenter.Status || 'Previous Stay')}</span></div>
+              <div style="color:var(--text-muted);">Recorded Locations: <strong>${escapeHtml(staysLocationsSummary)}</strong> • Phone: ${escapeHtml(sanitizeContactPhoneDisplay(consolidatedData.MobileNumber) || '--')}</div>
+              <div style="color:var(--text-muted);">Last Stay: ${escapeHtml(formatDateOnly(pastRenter.JoinDate))} to ${escapeHtml(formatDateOnly(pastRenter.EndDate) || 'Present')} • Past Bills: <strong>${pastBills.length}</strong></div>
             </div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -43245,7 +43243,7 @@
       const propSelect = document.getElementById("addRenterPropDropdown");
       if (propSelect) {
         const options = ['<option value="">-- Select Location / Property (*) --</option>'].concat(
-          (DB.properties || []).map(p => `<option value="${p.PropertyName}">${p.PropertyName}</option>`)
+          (DB.properties || []).map(p => `<option value="${escapeHtml(p.PropertyName)}">${escapeHtml(p.PropertyName)}</option>`)
         ).join("");
         propSelect.innerHTML = options;
         if (selectedProperty) {
@@ -43534,7 +43532,7 @@
         summaryEl.innerHTML = `
           <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:10px; padding:10px; border-radius:10px; border:1px solid rgba(16,185,129,0.35); background:rgba(16,185,129,0.08);">
             <div style="display:flex; align-items:center; gap:10px;">
-              <img src="${profSrc}" alt="Renter" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid #10b981; flex-shrink:0;" />
+              <img src="${escapeHtml(sanitizeSafeUrl(profSrc))}" alt="Renter" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid #10b981; flex-shrink:0;" />
               <div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <strong style="font-size:0.94rem; color:var(--text-main);">${escapeHtml(best.RenterName || "Saved Renter")}</strong>
@@ -43900,7 +43898,7 @@
       const prevAddRenterFlatVal = addRenterFlatSelect?.value || "";
       const isAddRenterModalOpen = Boolean(document.getElementById("addRenterModal")?.classList.contains("show"));
 
-      const options = DB.properties.map(p => `<option value="${p.PropertyName}">${p.PropertyName}</option>`).join("");
+      const options = DB.properties.map(p => `<option value="${escapeHtml(p.PropertyName)}">${escapeHtml(p.PropertyName)}</option>`).join("");
       [editSelect, delSelect, addFlatSelect, delFlatPropSelect].forEach(sel => {
         if (sel) sel.innerHTML = options;
       });
@@ -43953,7 +43951,7 @@
       const p = document.getElementById("deleteFlatPropDropdown").value;
       const flatSelect = document.getElementById("deleteFlatTargetDropdown");
       const filtered = DB.flats.filter(f => String(f.PropertyName || "").trim().toLowerCase() === String(p || "").trim().toLowerCase());
-      flatSelect.innerHTML = filtered.map(f => `<option value="${f.FlatName}">${f.FlatName}</option>`).join("");
+      flatSelect.innerHTML = filtered.map(f => `<option value="${escapeHtml(f.FlatName)}">${escapeHtml(f.FlatName)}</option>`).join("");
     }
 
     async function submitAddProperty() {
@@ -45023,20 +45021,19 @@
       const name = (document.getElementById("cfgContactName")?.value || "").trim();
       const rawPhone = (document.getElementById("cfgContactPhone")?.value || "").trim();
       const rawWhatsapp = (document.getElementById("cfgContactWhatsapp")?.value || "").trim();
-      const rawMobile = (document.getElementById("cfgContactMobile")?.value || "").trim();
       const email = (document.getElementById("cfgContactEmail")?.value || "").trim();
       const address = (document.getElementById("cfgContactAddress")?.value || "").trim();
 
       const phone = normalizeCleanContactPhone(rawPhone);
       const whatsapp = normalizeCleanContactPhone(rawWhatsapp);
-      const mobile = normalizeCleanContactPhone(rawMobile);
 
       if (document.getElementById("cfgContactPhone")) document.getElementById("cfgContactPhone").value = phone;
       if (document.getElementById("cfgContactWhatsapp")) document.getElementById("cfgContactWhatsapp").value = whatsapp;
-      if (document.getElementById("cfgContactMobile")) document.getElementById("cfgContactMobile").value = mobile;
 
       const fullCfg = getAdminContactSettings();
       const byProperty = fullCfg.byProperty || {};
+      const existingEntry = byProperty[chosenProp] || fullCfg || {};
+      const mobile = normalizeCleanContactPhone(existingEntry.mobile || phone || "");
       const entryData = {
         propertyName: chosenProp,
         name,
@@ -45142,7 +45139,6 @@
       if (document.getElementById("cfgContactName")) document.getElementById("cfgContactName").value = cfg.name || "";
       if (document.getElementById("cfgContactPhone")) document.getElementById("cfgContactPhone").value = cfg.phone || "";
       if (document.getElementById("cfgContactWhatsapp")) document.getElementById("cfgContactWhatsapp").value = cfg.whatsapp || "";
-      if (document.getElementById("cfgContactMobile")) document.getElementById("cfgContactMobile").value = cfg.mobile || "";
       if (document.getElementById("cfgContactEmail")) document.getElementById("cfgContactEmail").value = cfg.email || "";
       if (document.getElementById("cfgContactAddress")) document.getElementById("cfgContactAddress").value = cfg.address || "";
     }
@@ -47798,7 +47794,7 @@
         return `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid var(--glass-border); font-size:0.74rem;">
             <div>
-              <strong>${b.PropertyName} — Flat ${b.FlatName}</strong> (${b.TenantName}) • <strong style="color:#ef4444;">Due: ₹${due.toFixed(0)}</strong>
+              <strong>${escapeHtml(b.PropertyName)} — Flat ${escapeHtml(b.FlatName)}</strong> (${escapeHtml(b.TenantName)}) • <strong style="color:#ef4444;">Due: ₹${due.toFixed(0)}</strong>
             </div>
             ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn-primary" style="width:auto; padding:4px 10px; font-size:0.7rem; text-decoration:none; background:#16a34a;"><i class="fa-brands fa-whatsapp"></i> Send WA</a>` : `<span style="color:var(--text-muted); font-size:0.68rem;">No Mobile</span>`}
           </div>
