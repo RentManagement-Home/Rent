@@ -17130,7 +17130,7 @@
      * - Maintenance Tickets, Payment Proofs, Appliance Checklists & Master Meter Logs
      * ============================================================================
      */
-    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx8WgnMCZPLIprncnWEXnN501O-kiAvwsAd7FV6fZhar8pDbUoq6N_jO_JcJXcnU8Gh/exec";
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxdP-IGfc06RaGbc42RFCAOmjqk2jp35woL_wR50ij5EPBdMNnOI_q7Rw2zMrNBJYZw1A/exec";
 
 
 
@@ -17155,7 +17155,7 @@
     const GAS_SHEET_CACHE_KEY = "portal_gas_sheet_cache_v1";
     const GAS_USERS_STORE_KEY = "portal_gas_users_master_v2";
     const GAS_LOGIN_HIST_KEY  = "portal_gas_login_history_v2";
-    const GAS_GLOBAL_CFG_KEY  = "portal_gas_global_config_v2";
+    const GAS_FEATURE_DATA_KEY = "portal_gas_feature_data_v3";
 
     const gasLiveBroadcastChannel = (typeof BroadcastChannel !== "undefined")
       ? new BroadcastChannel("apna_flat_gas_live_sync_v1")
@@ -17287,7 +17287,7 @@
           GAS_SHEET_CACHE_KEY,
           GAS_USERS_STORE_KEY,
           GAS_LOGIN_HIST_KEY,
-          GAS_GLOBAL_CFG_KEY,
+          GAS_FEATURE_DATA_KEY,
           "portal_maintenance_tickets_v1",
           "portal_payment_proofs_v1",
           "portal_utr_payment_proofs_v1",
@@ -17343,16 +17343,91 @@
       notifyCrossTabSync("loginHistory", clean);
     }
 
-    function loadLocalGlobalConfigMaster() {
-      return (typeof DB !== "undefined" && DB && DB.globalConfig && typeof DB.globalConfig === "object") ? DB.globalConfig : {};
+    function loadLocalFeatureDataMaster() {
+      return (typeof DB !== "undefined" && DB && DB.featureData && typeof DB.featureData === "object") ? DB.featureData : {};
     }
 
-    function saveLocalGlobalConfigMaster(cfgObj) {
-      const clean = (cfgObj && typeof cfgObj === "object") ? cfgObj : {};
+    function saveLocalFeatureDataMaster(featObj) {
+      const clean = (featObj && typeof featObj === "object") ? featObj : {};
       if (typeof DB !== "undefined" && DB) {
-        DB.globalConfig = clean;
+        DB.featureData = clean;
       }
-      notifyCrossTabSync("globalConfig", clean);
+      notifyCrossTabSync("featureData", clean);
+    }
+
+    function extractFeatureDataFromServerPayload(res) {
+      if (!res || typeof res !== "object") return {};
+      const base = (res.featureData && typeof res.featureData === "object") ? { ...res.featureData } : {};
+      const appSettings = (res.appSettings && typeof res.appSettings === "object")
+        ? res.appSettings
+        : ((base.appSettings && typeof base.appSettings === "object") ? base.appSettings : {});
+      const portalBackgrounds = (res.portalBackgrounds && typeof res.portalBackgrounds === "object")
+        ? res.portalBackgrounds
+        : ((base.portalBackgrounds && typeof base.portalBackgrounds === "object") ? base.portalBackgrounds : {});
+
+      const merged = {
+        ...base,
+        appSettings: appSettings,
+        portalBackgrounds: portalBackgrounds,
+        bgCleared: res.bgCleared !== undefined ? Boolean(res.bgCleared) : (base.bgCleared !== undefined ? Boolean(base.bgCleared) : Boolean(appSettings.bgCleared)),
+        bgLoginUrl: String(res.bgLoginUrl !== undefined ? res.bgLoginUrl : (base.bgLoginUrl || appSettings.bgLoginUrl || portalBackgrounds.bgLoginUrl || "")).trim(),
+        bgDashboardUrl: String(res.bgDashboardUrl !== undefined ? res.bgDashboardUrl : (base.bgDashboardUrl || appSettings.bgDashboardUrl || portalBackgrounds.bgDashboardUrl || "")).trim(),
+        backgroundUrl: String(res.backgroundUrl !== undefined ? res.backgroundUrl : (base.backgroundUrl || appSettings.backgroundUrl || portalBackgrounds.backgroundUrl || "")).trim(),
+        contactConfig: (res.contactConfig && typeof res.contactConfig === "object")
+          ? res.contactConfig
+          : ((base.contactConfig && typeof base.contactConfig === "object") ? base.contactConfig : {}),
+        privateChats: (res.privateChats && typeof res.privateChats === "object")
+          ? res.privateChats
+          : ((base.privateChats && typeof base.privateChats === "object") ? base.privateChats : {}),
+        broadcastNotices: Array.isArray(res.broadcastNotices)
+          ? res.broadcastNotices
+          : (Array.isArray(base.broadcastNotices) ? base.broadcastNotices : []),
+        paymentProofs: Array.isArray(res.paymentProofs)
+          ? res.paymentProofs
+          : (Array.isArray(base.paymentProofs) ? base.paymentProofs : []),
+        maintenanceTickets: Array.isArray(res.maintenanceTickets)
+          ? res.maintenanceTickets
+          : (Array.isArray(base.maintenanceTickets) ? base.maintenanceTickets : []),
+        renterMonthlyPhotos: (res.renterMonthlyPhotos && typeof res.renterMonthlyPhotos === "object")
+          ? res.renterMonthlyPhotos
+          : ((base.renterMonthlyPhotos && typeof base.renterMonthlyPhotos === "object") ? base.renterMonthlyPhotos : {}),
+        screenshotRequests: (res.screenshotRequests && typeof res.screenshotRequests === "object")
+          ? res.screenshotRequests
+          : ((base.screenshotRequests && typeof base.screenshotRequests === "object") ? base.screenshotRequests : {}),
+        userRequests: Array.isArray(res.userRequests)
+          ? res.userRequests
+          : (Array.isArray(base.userRequests) ? base.userRequests : []),
+        flatChecklists: (res.flatChecklists && typeof res.flatChecklists === "object")
+          ? res.flatChecklists
+          : ((base.flatChecklists && typeof base.flatChecklists === "object") ? base.flatChecklists : {}),
+        billEmailNotificationLog: (res.billEmailNotificationLog && typeof res.billEmailNotificationLog === "object")
+          ? res.billEmailNotificationLog
+          : ((base.billEmailNotificationLog && typeof base.billEmailNotificationLog === "object") ? base.billEmailNotificationLog : {}),
+        appDownloadLinks: (res.appDownloadLinks && typeof res.appDownloadLinks === "object")
+          ? res.appDownloadLinks
+          : ((base.appDownloadLinks && typeof base.appDownloadLinks === "object") ? base.appDownloadLinks : { androidApkUrl: "", iosAppUrl: "" }),
+        auditLogs: Array.isArray(res.auditLogs)
+          ? res.auditLogs
+          : (Array.isArray(base.auditLogs) ? base.auditLogs : []),
+        loginLockouts: (res.loginLockouts && typeof res.loginLockouts === "object")
+          ? res.loginLockouts
+          : ((base.loginLockouts && typeof base.loginLockouts === "object") ? base.loginLockouts : {})
+      };
+      return merged;
+    }
+
+    function hasServerFeaturePayload(res) {
+      if (!res || typeof res !== "object") return false;
+      return Boolean(
+        (res.featureData && typeof res.featureData === "object") ||
+        (res.appSettings && typeof res.appSettings === "object") ||
+        (res.contactConfig && typeof res.contactConfig === "object") ||
+        Array.isArray(res.paymentProofs) ||
+        Array.isArray(res.maintenanceTickets) ||
+        Array.isArray(res.broadcastNotices) ||
+        (res.screenshotRequests && typeof res.screenshotRequests === "object") ||
+        (res.renterMonthlyPhotos && typeof res.renterMonthlyPhotos === "object")
+      );
     }
 
     function getKnownUsersList() {
@@ -17476,7 +17551,7 @@
               kharchRecords: DB.kharchRecords || [],
               users: getKnownUsersList(),
               loginHistory: loadLocalLoginHistoryMaster(),
-              globalConfig: loadLocalGlobalConfigMaster()
+              featureData: loadLocalFeatureDataMaster()
             };
           }
           if (json && json.status === "success") {
@@ -17537,20 +17612,12 @@
             if (Array.isArray(json.loginHistory)) {
               saveLocalLoginHistoryMaster(json.loginHistory);
             }
-            if (json.globalConfig && typeof json.globalConfig === "object") {
-              const incCfg = json.globalConfig;
-              const mergedCfg = {
-                ...incCfg,
-                contactConfig: (incCfg.contactConfig && typeof incCfg.contactConfig === "object") ? incCfg.contactConfig : {},
-                privateChats: (incCfg.privateChats && typeof incCfg.privateChats === "object") ? incCfg.privateChats : {},
-                broadcastNotices: Array.isArray(incCfg.broadcastNotices) ? incCfg.broadcastNotices : [],
-                paymentProofs: Array.isArray(incCfg.paymentProofs) ? incCfg.paymentProofs : [],
-                maintenanceTickets: Array.isArray(incCfg.maintenanceTickets) ? incCfg.maintenanceTickets : [],
-                appDownloadLinks: (incCfg.appDownloadLinks && typeof incCfg.appDownloadLinks === "object") ? incCfg.appDownloadLinks : { androidApkUrl: "", iosAppUrl: "" }
-              };
-              saveLocalGlobalConfigMaster(mergedCfg);
+            if (hasServerFeaturePayload(json)) {
+              const mergedFeat = extractFeatureDataFromServerPayload(json);
+              saveLocalFeatureDataMaster(mergedFeat);
             }
 
+            const currentFeat = loadLocalFeatureDataMaster();
             const sheetPayload = {
               _liveSheetVerified: true,
               sessionConflict: Boolean(json.sessionConflict),
@@ -17564,7 +17631,18 @@
               kharchRecords: Array.isArray(json.kharchRecords) ? json.kharchRecords : [],
               users: Array.isArray(remoteUsers) ? remoteUsers : getKnownUsersList(),
               loginHistory: loadLocalLoginHistoryMaster(),
-              globalConfig: loadLocalGlobalConfigMaster()
+              featureData: currentFeat,
+              appSettings: currentFeat.appSettings || {},
+              appDownloadLinks: currentFeat.appDownloadLinks || { androidApkUrl: "", iosAppUrl: "" },
+              contactConfig: currentFeat.contactConfig || {},
+              screenshotRequests: currentFeat.screenshotRequests || {},
+              renterMonthlyPhotos: currentFeat.renterMonthlyPhotos || {},
+              paymentProofs: Array.isArray(currentFeat.paymentProofs) ? currentFeat.paymentProofs : [],
+              maintenanceTickets: Array.isArray(currentFeat.maintenanceTickets) ? currentFeat.maintenanceTickets : [],
+              broadcastNotices: Array.isArray(currentFeat.broadcastNotices) ? currentFeat.broadcastNotices : [],
+              privateChats: currentFeat.privateChats || {},
+              flatChecklists: currentFeat.flatChecklists || {},
+              auditLogs: Array.isArray(currentFeat.auditLogs) ? currentFeat.auditLogs : []
             };
             lastGasFetchTimestamp = Date.now();
             gasCacheNeedsRefresh = false;
@@ -17587,7 +17665,7 @@
           kharchRecords: DB.kharchRecords || [],
           users: getKnownUsersList(),
           loginHistory: loadLocalLoginHistoryMaster(),
-          globalConfig: loadLocalGlobalConfigMaster()
+          featureData: loadLocalFeatureDataMaster()
         };
       })();
 
@@ -17608,14 +17686,14 @@
       // Do not queue massive raw base64 uploads in memory
       const approxLen = JSON.stringify(payload).length;
       if (approxLen > 350000) return false;
-      // Replace older queued entry for the same singleton config/sync action to avoid redundant writes
+      // Replace older queued entry for the same singleton feature sync action to avoid redundant writes
       const singletonActions = new Set([
-        "saveConfig", "saveContactConfig", "saveBroadcastNotices", "savePrivateChats",
+        "saveAppSettings", "saveContactConfig", "saveBroadcastNotices", "savePrivateChats",
         "savePaymentProofs", "saveMaintenanceTickets", "saveFlatChecklist",
-        "saveAppDownloadLinks", "saveBackgrounds", "saveGlobalAppConfig", "saveTheme", "updateTheme"
+        "saveAppDownloadLinks", "saveBackgrounds", "saveScreenshotRequests", "saveTheme", "updateTheme"
       ]);
       if (singletonActions.has(act)) {
-        const keySig = act === "saveConfig" ? (act + "::" + String(payload.configKey || "")) : act;
+        const keySig = act;
         window.__portalPendingSyncQueue = window.__portalPendingSyncQueue.filter(item => item.keySig !== keySig);
         window.__portalPendingSyncQueue.push({ keySig, payload, queuedAt: Date.now() });
       } else {
@@ -17996,7 +18074,9 @@
       const loginHistory = Array.isArray(sheetData?.loginHistory)
         ? sheetData.loginHistory
         : loadLocalLoginHistoryMaster();
-      const globalConfig = sheetData?.globalConfig || loadLocalGlobalConfigMaster();
+      const featureData = hasServerFeaturePayload(sheetData)
+        ? extractFeatureDataFromServerPayload(sheetData)
+        : loadLocalFeatureDataMaster();
 
       const cleanU = String(loggedUsername || activeUser || "").trim().toLowerCase();
       const matchedUser = cleanU
@@ -18017,9 +18097,9 @@
         kharchRecords: linked.kharchRecords,
         users: usersList,
         loginHistory: loginHistory,
-        globalConfig: globalConfig,
-        bgLoginUrl: globalConfig.bgLoginUrl || matchedUser?.BgLogin || "",
-        bgDashboardUrl: globalConfig.bgDashboardUrl || matchedUser?.BgDashboard || "",
+        featureData: featureData,
+        bgLoginUrl: featureData.bgLoginUrl || matchedUser?.BgLogin || "",
+        bgDashboardUrl: featureData.bgDashboardUrl || matchedUser?.BgDashboard || "",
         userExists: matchedUser ? true : ((cleanU && sheetData && sheetData._liveSheetVerified && hasSheetUsersArray) ? false : true),
         userDeleted: matchedUser ? false : Boolean(cleanU && sheetData && sheetData._liveSheetVerified && hasSheetUsersArray),
         userStatus: matchedUser?.Status || matchedUser?.AccountStatus || "Active",
@@ -18062,7 +18142,9 @@
         ? rawDbPayload
         : (lastGasSheetDataCache || rawDbPayload || {});
       const linked = linkSheetEntities(sheetData || {});
-      const globalConfig = sheetData?.globalConfig || loadLocalGlobalConfigMaster();
+      const featureData = hasServerFeaturePayload(sheetData)
+        ? extractFeatureDataFromServerPayload(sheetData)
+        : loadLocalFeatureDataMaster();
       const loginHistory = Array.isArray(sheetData?.loginHistory) && sheetData.loginHistory.length > 0
         ? sheetData.loginHistory
         : loadLocalLoginHistoryMaster();
@@ -18078,8 +18160,8 @@
         assignedFlat: String(userDocData.AssignedFlat ?? "").trim(),
         assignedAadhaar: normalizeAadhaar12(userDocData.AssignedAadhaar ?? userDocData.AadhaarNumber),
         managerPermissions: userDocData.ManagerPermissions || [],
-        bgLoginUrl: globalConfig.bgLoginUrl || userDocData.BgLogin || "",
-        bgDashboardUrl: globalConfig.bgDashboardUrl || userDocData.BgDashboard || "",
+        bgLoginUrl: featureData.bgLoginUrl || userDocData.BgLogin || "",
+        bgDashboardUrl: featureData.bgDashboardUrl || userDocData.BgDashboard || "",
         sessionToken: sessionToken,
         user: userDocData,
         dbPayload: sheetData,
@@ -18093,7 +18175,7 @@
         kharchRecords: linked.kharchRecords,
         users: loadLocalUsersMaster(),
         loginHistory: loginHistory,
-        globalConfig: globalConfig
+        featureData: featureData
       };
     }
 
@@ -18273,7 +18355,7 @@
           kharchRecords: Array.isArray(gasRes.kharchRecords) ? gasRes.kharchRecords : [],
           users: Array.isArray(gasRes.users) ? gasRes.users : [],
           loginHistory: Array.isArray(gasRes.loginHistory) ? gasRes.loginHistory : [],
-          globalConfig: (gasRes.globalConfig && typeof gasRes.globalConfig === "object") ? gasRes.globalConfig : {}
+          featureData: extractFeatureDataFromServerPayload(gasRes)
         };
       }
 
@@ -18307,7 +18389,7 @@
       serverDbPayload = serverDbPayload || {
         properties: [], flats: [], renters: [], bills: [],
         fdRecords: [], khetRecords: [], khetPartners: [], kharchRecords: [],
-        users: [], loginHistory: [], globalConfig: {}
+        users: [], loginHistory: [], featureData: {}
       };
 
       lastGasSheetDataCache = serverDbPayload;
@@ -18318,8 +18400,8 @@
       if (Array.isArray(serverDbPayload.loginHistory) && serverDbPayload.loginHistory.length > 0) {
         saveLocalLoginHistoryMaster(serverDbPayload.loginHistory.slice(0, 30));
       }
-      if (serverDbPayload.globalConfig && typeof serverDbPayload.globalConfig === "object") {
-        saveLocalGlobalConfigMaster(serverDbPayload.globalConfig);
+      if (hasServerFeaturePayload(serverDbPayload)) {
+        saveLocalFeatureDataMaster(extractFeatureDataFromServerPayload(serverDbPayload));
       }
 
       const safeLowerUsername = String(matchedUserDoc.Username ?? cleanUser ?? "").trim().toLowerCase();
@@ -18403,8 +18485,53 @@
       "saveKhetPartnerSettlement",
       "saveKharchRecord",
       "deleteKharchRecord",
+      "saveFeatureRecord",
+      "saveFeatureRecords",
+      "getFeatureRecords",
       "syncAllData"
     ]);
+
+    // Dynamic Feature Sheet Helpers (auto-create dedicated sheet tabs & columns on Google Sheets)
+    async function saveFeatureRecordToSheet(featureName, recordObj, opts = {}) {
+      return await sendFirebaseAction({
+        action: "saveFeatureRecord",
+        featureName: String(featureName || "").trim(),
+        record: (recordObj && typeof recordObj === "object") ? recordObj : {},
+        mode: opts.mode || (opts.keyFields || opts.keyField ? "upsert" : "append"),
+        keyFields: opts.keyFields || (opts.keyField ? [opts.keyField] : [])
+      });
+    }
+
+    async function saveFeatureRecordsToSheet(featureName, recordsArr, opts = {}) {
+      return await sendFirebaseAction({
+        action: "saveFeatureRecords",
+        featureName: String(featureName || "").trim(),
+        records: Array.isArray(recordsArr) ? recordsArr : [],
+        mode: opts.mode || "append",
+        keyFields: opts.keyFields || (opts.keyField ? [opts.keyField] : [])
+      });
+    }
+
+    async function getFeatureRecordsFromSheet(featureName) {
+      return await sendFirebaseAction({
+        action: "getFeatureRecords",
+        featureName: String(featureName || "").trim()
+      });
+    }
+
+    async function saveAppSettingsToSheet(settingsObj) {
+      return await sendFirebaseAction({
+        action: "saveAppSettings",
+        appSettings: (settingsObj && typeof settingsObj === "object") ? settingsObj : {}
+      });
+    }
+
+    async function appendAuditLogToSheet(entryObj) {
+      return await sendFirebaseAction({
+        action: "appendAuditLog",
+        auditLog: (entryObj && typeof entryObj === "object") ? entryObj : {}
+      });
+    }
 
     async function handleFirebaseAction(data) {
       if (!data || !data.action) {
@@ -18418,7 +18545,7 @@
 
       try {
         let usersList = getKnownUsersList();
-        let globalConfig = loadLocalGlobalConfigMaster();
+        let featureData = loadLocalFeatureDataMaster();
 
         switch (action) {
           case "createUser":
@@ -18561,10 +18688,10 @@
               updateFields.IsPermanentlyBlocked = "false";
               updateFields.PermanentlyLockedByAttempts = false;
               updateFields.MovedOutAutoBlocked = false;
-              if (globalConfig.loginLockouts) {
-                delete globalConfig.loginLockouts[oldLower];
-                delete globalConfig.loginLockouts[newLower];
-                saveLocalGlobalConfigMaster(globalConfig);
+              if (featureData.loginLockouts) {
+                delete featureData.loginLockouts[oldLower];
+                delete featureData.loginLockouts[newLower];
+                saveLocalFeatureDataMaster(featureData);
               }
             }
 
@@ -18609,9 +18736,9 @@
               }
               return u;
             });
-            if (isActivating && globalConfig.loginLockouts && globalConfig.loginLockouts[targetLower]) {
-              delete globalConfig.loginLockouts[targetLower];
-              saveLocalGlobalConfigMaster(globalConfig);
+            if (isActivating && featureData.loginLockouts && featureData.loginLockouts[targetLower]) {
+              delete featureData.loginLockouts[targetLower];
+              saveLocalFeatureDataMaster(featureData);
             }
             saveLocalUsersMaster(usersList);
             const blkRes = await sendGasSheetAction({ ...data, users: usersList });
@@ -18639,7 +18766,7 @@
 
             // Cascade delete MaintenanceTickets raised by this renter user
             if (!targetUserObj || targetRole === "renter") {
-              const prevTickets = Array.isArray(globalConfig.maintenanceTickets) ? globalConfig.maintenanceTickets : [];
+              const prevTickets = Array.isArray(featureData.maintenanceTickets) ? featureData.maintenanceTickets : [];
               const filteredTickets = prevTickets.filter(function(t) {
                 if (!t) return false;
                 const tBy = String(t.submittedBy || "").trim().toLowerCase();
@@ -18652,26 +18779,26 @@
                 return true;
               });
               if (filteredTickets.length !== prevTickets.length) {
-                globalConfig = {
-                  ...globalConfig,
+                featureData = {
+                  ...featureData,
                   maintenanceTickets: filteredTickets,
                   updatedAt: getIstNowIsoTimestamp()
                 };
-                saveLocalGlobalConfigMaster(globalConfig);
+                saveLocalFeatureDataMaster(featureData);
               }
             }
 
-            const delRes = await sendGasSheetAction({ ...data, users: usersList, globalConfig: globalConfig });
+            const delRes = await sendGasSheetAction({ ...data, users: usersList });
             if (delRes && Array.isArray(delRes.users) && delRes.users.length > 0) {
               saveLocalUsersMaster(delRes.users);
             }
             if (delRes && Array.isArray(delRes.maintenanceTickets)) {
-              globalConfig = {
-                ...loadLocalGlobalConfigMaster(),
+              featureData = {
+                ...loadLocalFeatureDataMaster(),
                 maintenanceTickets: delRes.maintenanceTickets,
                 updatedAt: getIstNowIsoTimestamp()
               };
-              saveLocalGlobalConfigMaster(globalConfig);
+              saveLocalFeatureDataMaster(featureData);
             }
             return finalizeGasSyncResponse(delRes, "User account deleted from Google Sheet.");
           }
@@ -18807,24 +18934,37 @@
             return finalizeGasSyncResponse(themeRes, "Theme preference saved.");
           }
 
-          case "saveBackgrounds":
-          case "saveGlobalAppConfig": {
+          case "saveBackgrounds": {
             const isExplicitClear = Boolean(data.explicitClear);
-            const nextBgUrl = isExplicitClear ? "" : String(data.bgDashboard || data.bgLogin || globalConfig.bgDashboardUrl || "").trim();
-            globalConfig = {
-              ...globalConfig,
+            const nextBgUrl = isExplicitClear ? "" : String(data.bgDashboard || data.bgLogin || featureData.bgDashboardUrl || "").trim();
+            featureData = {
+              ...featureData,
               bgLoginUrl: nextBgUrl,
               bgDashboardUrl: nextBgUrl,
               backgroundUrl: nextBgUrl,
               bgCleared: isExplicitClear,
               bgClearedAt: isExplicitClear ? Date.now() : 0,
-              customBackgrounds: [],
+              appSettings: {
+                ...(featureData.appSettings || {}),
+                bgLoginUrl: nextBgUrl,
+                bgDashboardUrl: nextBgUrl,
+                backgroundUrl: nextBgUrl,
+                bgCleared: isExplicitClear,
+                bgClearedAt: isExplicitClear ? Date.now() : 0
+              },
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
+            saveLocalFeatureDataMaster(featureData);
 
-            const bgRes = await sendGasSheetAction({ ...data, bgLogin: nextBgUrl, bgDashboard: nextBgUrl, bgLoginUrl: nextBgUrl, bgDashboardUrl: nextBgUrl, backgroundUrl: nextBgUrl, customBackgrounds: [], globalConfig: globalConfig });
-            return finalizeGasSyncResponse(bgRes, "Saved to Google Drive & synced link to Google Sheets.", {
+            const bgRes = await sendGasSheetAction({
+              ...data,
+              bgLogin: nextBgUrl,
+              bgDashboard: nextBgUrl,
+              bgLoginUrl: nextBgUrl,
+              bgDashboardUrl: nextBgUrl,
+              backgroundUrl: nextBgUrl
+            });
+            return finalizeGasSyncResponse(bgRes, "Saved to Google Drive & synced link to AppSettings sheet.", {
               driveFolderId: GOOGLE_DRIVE_FOLDER_ID,
               driveFolderUrl: GOOGLE_DRIVE_FOLDER_URL,
               previewUrl: nextBgUrl,
@@ -18840,8 +18980,7 @@
               fileName: data.fileName || "Portal_Background.jpg",
               mimeType: data.mimeType || "image/jpeg",
               driveFolderId: GOOGLE_DRIVE_FOLDER_ID,
-              driveFolderUrl: GOOGLE_DRIVE_FOLDER_URL,
-              globalConfig: globalConfig
+              driveFolderUrl: GOOGLE_DRIVE_FOLDER_URL
             });
             if (!res || res.status === "error") {
               return { status: "error", message: res?.message || "Google Drive upload failed." };
@@ -18850,16 +18989,22 @@
             if (!resolvedDriveLink || String(resolvedDriveLink).startsWith("data:")) {
               return { status: "error", message: "Google Drive did not return a saved background URL." };
             }
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               bgLoginUrl: resolvedDriveLink,
               bgDashboardUrl: resolvedDriveLink,
               backgroundUrl: resolvedDriveLink,
               bgCleared: false,
-              customBackgrounds: [],
+              appSettings: {
+                ...(featureData.appSettings || {}),
+                bgLoginUrl: resolvedDriveLink,
+                bgDashboardUrl: resolvedDriveLink,
+                backgroundUrl: resolvedDriveLink,
+                bgCleared: false
+              },
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
+            saveLocalFeatureDataMaster(featureData);
             return {
               status: "success",
               driveFolderId: GOOGLE_DRIVE_FOLDER_ID,
@@ -18867,16 +19012,53 @@
               directImageUrl: resolvedDriveLink,
               previewUrl: resolvedDriveLink,
               imageUrl: resolvedDriveLink,
-              message: "Background photo saved to Google Drive and link pasted into Google Sheets!"
+              message: "Background photo saved to Google Drive and URL updated in AppSettings sheet!"
             };
+          }
+
+          case "saveAppSettings": {
+            const incomingSettings = (data.appSettings && typeof data.appSettings === "object") ? data.appSettings : {};
+            const nextSettings = {
+              ...(featureData.appSettings || {}),
+              ...incomingSettings,
+              updatedAt: getIstNowIsoTimestamp()
+            };
+            featureData = {
+              ...featureData,
+              appSettings: nextSettings,
+              ...(nextSettings.bgLoginUrl !== undefined ? { bgLoginUrl: nextSettings.bgLoginUrl } : {}),
+              ...(nextSettings.bgDashboardUrl !== undefined ? { bgDashboardUrl: nextSettings.bgDashboardUrl } : {}),
+              ...(nextSettings.backgroundUrl !== undefined ? { backgroundUrl: nextSettings.backgroundUrl } : {}),
+              ...(nextSettings.bgCleared !== undefined ? { bgCleared: Boolean(nextSettings.bgCleared) } : {}),
+              updatedAt: getIstNowIsoTimestamp()
+            };
+            saveLocalFeatureDataMaster(featureData);
+            const appSetRes = await sendGasSheetAction({ ...data, appSettings: nextSettings });
+            return finalizeGasSyncResponse(appSetRes, "Application settings synced to AppSettings sheet.");
+          }
+
+          case "saveAuditLogs":
+          case "appendAuditLog": {
+            const existingLogs = Array.isArray(featureData.auditLogs) ? featureData.auditLogs : [];
+            const nextLogs = Array.isArray(data.auditLogs)
+              ? data.auditLogs
+              : (data.auditLog && typeof data.auditLog === "object" ? existingLogs.concat([data.auditLog]) : existingLogs);
+            featureData = {
+              ...featureData,
+              auditLogs: nextLogs,
+              updatedAt: getIstNowIsoTimestamp()
+            };
+            saveLocalFeatureDataMaster(featureData);
+            const auditRes = await sendGasSheetAction(data);
+            return finalizeGasSyncResponse(auditRes, "Audit log synced to AuditLogs sheet.");
           }
 
           case "requestMonthlyPhoto":
           case "reRequestMonthlyPhoto":
           case "closeMonthlyPhotoRequest":
           case "saveScreenshotRequests": {
-            const existingReqs = (globalConfig.screenshotRequests && typeof globalConfig.screenshotRequests === "object")
-              ? { ...globalConfig.screenshotRequests }
+            const existingReqs = (featureData.screenshotRequests && typeof featureData.screenshotRequests === "object")
+              ? { ...featureData.screenshotRequests }
               : {};
             if (data.screenshotRequests && typeof data.screenshotRequests === "object") {
               Object.assign(existingReqs, data.screenshotRequests);
@@ -18904,109 +19086,93 @@
             } else if (data.requestKey && data.requestEntry && typeof data.requestEntry === "object") {
               existingReqs[String(data.requestKey)] = { ...data.requestEntry, updatedAt: getIstNowIsoTimestamp() };
             }
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               screenshotRequests: existingReqs,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const reqRes = await sendGasSheetAction({ ...data, screenshotRequests: existingReqs, globalConfig: globalConfig });
+            saveLocalFeatureDataMaster(featureData);
+            const reqRes = await sendGasSheetAction({ ...data, screenshotRequests: existingReqs });
             return {
               status: reqRes?.status || "success",
               screenshotRequests: reqRes?.screenshotRequests || existingReqs,
-              message: reqRes?.message || "Screenshot request synced to Google Sheets."
+              message: reqRes?.message || "Screenshot request synced to ScreenshotRequests sheet."
             };
           }
 
           case "saveContactConfig": {
             const contactCfg = data.contactConfig || {};
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               contactConfig: contactCfg,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const cfgRes = await sendGasSheetAction({ ...data, globalConfig: globalConfig });
-            return finalizeGasSyncResponse(cfgRes, "Contact configuration synced to Google Sheet.");
-          }
-
-          case "saveConfig": {
-            const cfgKey = String(data.configKey || data.key || "").trim();
-            if (!cfgKey) {
-              return { status: "error", message: "Missing configKey for saveConfig." };
-            }
-            const cfgVal = data.configValue !== undefined ? data.configValue : (data.value !== undefined ? data.value : {});
-            globalConfig = {
-              ...globalConfig,
-              [cfgKey]: cfgVal,
-              updatedAt: getIstNowIsoTimestamp()
-            };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const cfgRes = await sendGasSheetAction({ ...data, configKey: cfgKey, configValue: cfgVal, globalConfig: globalConfig });
-            return finalizeGasSyncResponse(cfgRes, `${cfgKey} synced to Google Sheet.`);
+            saveLocalFeatureDataMaster(featureData);
+            const cfgRes = await sendGasSheetAction({ ...data, contactConfig: contactCfg });
+            return finalizeGasSyncResponse(cfgRes, "Contact configuration synced to ContactConfig sheet.");
           }
 
           case "saveBroadcastNotices": {
             const notices = Array.isArray(data.broadcastNotices) ? data.broadcastNotices : [];
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               broadcastNotices: notices,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const noticesRes = await sendGasSheetAction({ ...data, globalConfig: globalConfig });
-            return finalizeGasSyncResponse(noticesRes, "Broadcast notifications synced live.");
+            saveLocalFeatureDataMaster(featureData);
+            const noticesRes = await sendGasSheetAction({ ...data, broadcastNotices: notices });
+            return finalizeGasSyncResponse(noticesRes, "Broadcast notifications synced to BroadcastNotices sheet.");
           }
 
           case "savePrivateChats": {
             const privateChats = data.privateChats || {};
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               privateChats: privateChats,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const chatsRes = await sendGasSheetAction({ ...data, globalConfig: globalConfig });
-            return finalizeGasSyncResponse(chatsRes, "Live chats synced to Google Sheet.");
+            saveLocalFeatureDataMaster(featureData);
+            const chatsRes = await sendGasSheetAction({ ...data, privateChats: privateChats });
+            return finalizeGasSyncResponse(chatsRes, "Live chats synced to PrivateChats sheet.");
           }
 
           case "savePaymentProofs": {
-            const prevProofs = Array.isArray(globalConfig.paymentProofs) ? globalConfig.paymentProofs : [];
+            const prevProofs = Array.isArray(featureData.paymentProofs) ? featureData.paymentProofs : [];
             const proofs = Array.isArray(data.paymentProofs) ? data.paymentProofs : [];
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               paymentProofs: proofs,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const proofsRes = await sendGasSheetAction({ ...data, globalConfig: globalConfig });
+            saveLocalFeatureDataMaster(featureData);
+            const proofsRes = await sendGasSheetAction({ ...data, paymentProofs: proofs });
             if (proofsRes && proofsRes.status === "error" && proofsRes.duplicateUtr) {
-              globalConfig = {
-                ...globalConfig,
+              featureData = {
+                ...featureData,
                 paymentProofs: prevProofs,
                 updatedAt: getIstNowIsoTimestamp()
               };
-              saveLocalGlobalConfigMaster(globalConfig);
+              saveLocalFeatureDataMaster(featureData);
               return finalizeGasSyncResponse(proofsRes, "Duplicate UTR rejected.", {
                 duplicateUtr: true,
                 utr: proofsRes.utr || ""
               });
             }
-            return finalizeGasSyncResponse(proofsRes, "Payment proofs synced to Google Sheet.");
+            return finalizeGasSyncResponse(proofsRes, "Payment proofs synced to PaymentProofs sheet.");
           }
 
           case "deletePaymentProof": {
             const targetId = String(data.proofId || "").trim();
             const updatedProofs = Array.isArray(data.updatedPaymentProofs)
               ? data.updatedPaymentProofs
-              : (Array.isArray(globalConfig.paymentProofs) ? globalConfig.paymentProofs.filter(p => String(p?.id || p?.ProofID || "").trim() !== targetId) : []);
-            globalConfig = {
-              ...globalConfig,
+              : (Array.isArray(featureData.paymentProofs) ? featureData.paymentProofs.filter(p => String(p?.id || p?.ProofID || "").trim() !== targetId) : []);
+            featureData = {
+              ...featureData,
               paymentProofs: updatedProofs,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            return await sendGasSheetAction({ ...data, updatedPaymentProofs: updatedProofs, globalConfig: globalConfig });
+            saveLocalFeatureDataMaster(featureData);
+            return await sendGasSheetAction({ ...data, updatedPaymentProofs: updatedProofs });
           }
 
           case "saveAppDownloadLinks": {
@@ -19015,38 +19181,38 @@
               iosAppUrl: String(data.iosAppUrl || "").trim(),
               updatedAt: getIstNowIsoTimestamp()
             };
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               appDownloadLinks: nextLinks,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            return await sendGasSheetAction({ ...data, appDownloadLinks: nextLinks, globalConfig: globalConfig });
+            saveLocalFeatureDataMaster(featureData);
+            return await sendGasSheetAction({ ...data, appDownloadLinks: nextLinks });
           }
 
           case "saveMaintenanceTickets": {
             const tickets = Array.isArray(data.maintenanceTickets) ? data.maintenanceTickets : [];
-            globalConfig = {
-              ...globalConfig,
+            featureData = {
+              ...featureData,
               maintenanceTickets: tickets,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const ticketsRes = await sendGasSheetAction({ ...data, globalConfig: globalConfig });
-            return finalizeGasSyncResponse(ticketsRes, "Maintenance tickets synced to Google Sheet.");
+            saveLocalFeatureDataMaster(featureData);
+            const ticketsRes = await sendGasSheetAction({ ...data, maintenanceTickets: tickets });
+            return finalizeGasSyncResponse(ticketsRes, "Maintenance tickets synced to MaintenanceTickets sheet.");
           }
 
           case "saveFlatChecklist": {
             const key = String(data.propertyName || "").trim().toLowerCase() + "::" + String(data.flatName || "").trim().toLowerCase();
-            const checklists = { ...(globalConfig.flatChecklists || {}), [key]: data.checklist || [] };
-            globalConfig = {
-              ...globalConfig,
+            const checklists = { ...(featureData.flatChecklists || {}), [key]: data.checklist || {} };
+            featureData = {
+              ...featureData,
               flatChecklists: checklists,
               updatedAt: getIstNowIsoTimestamp()
             };
-            saveLocalGlobalConfigMaster(globalConfig);
-            const clRes = await sendGasSheetAction({ ...data, globalConfig: globalConfig });
-            return finalizeGasSyncResponse(clRes, "Flat checklist synced to Google Sheet.");
+            saveLocalFeatureDataMaster(featureData);
+            const clRes = await sendGasSheetAction({ ...data, checklist: data.checklist || {} });
+            return finalizeGasSyncResponse(clRes, "Flat checklist synced to FlatChecklists sheet.");
           }
 
           default: {
@@ -19073,7 +19239,8 @@
       fdRecords: [],
       khetRecords: [],
       khetPartners: [],
-      kharchRecords: []
+      kharchRecords: [],
+      featureData: {}
     };
 
     const EMPTY_PROFILE_PLACEHOLDER = "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Crect%20width%3D%22150%22%20height%3D%22150%22%20fill%3D%22%231e293b%22%2F%3E%3Ccircle%20cx%3D%2275%22%20cy%3D%2254%22%20r%3D%2226%22%20fill%3D%22%23475569%22%2F%3E%3Cpath%20d%3D%22M30%20132c0-25%2020-42%2045-42s45%2017%2045%2042%22%20fill%3D%22%23475569%22%2F%3E%3Ctext%20x%3D%2275%22%20y%3D%22144%22%20font-family%3D%22sans-serif%22%20font-size%3D%2211%22%20font-weight%3D%22bold%22%20fill%3D%22%2394a3b8%22%20text-anchor%3D%22middle%22%3ENo%20Profile%20Photo%3C%2Ftext%3E%3C%2Fsvg%3E";
@@ -19365,15 +19532,15 @@
       applyBgIfChanged(bgCanvasEl);
     }
 
-    function syncServerBackgroundsToLocal(globalConfig, userBgLogin, userBgDash, hasServerConfig = true) {
+    function syncServerBackgroundsToLocal(featureData, userBgLogin, userBgDash, hasServerConfig = true) {
       let rawDashBg = "";
       let isExplicitlyCleared = false;
 
-      if (globalConfig && typeof globalConfig === "object") {
-        const cfgBg = String(globalConfig.bgDashboardUrl || globalConfig.bgDashboard || globalConfig.bgLoginUrl || globalConfig.bgLogin || globalConfig.backgroundUrl || "").trim();
+      if (featureData && typeof featureData === "object") {
+        const cfgBg = String(featureData.bgDashboardUrl || featureData.bgDashboard || featureData.bgLoginUrl || featureData.bgLogin || featureData.backgroundUrl || "").trim();
         rawDashBg = cfgBg;
         if (
-          globalConfig.bgCleared === true ||
+          featureData.bgCleared === true ||
           cfgBg === DEFAULT_PORTAL_BACKGROUND_IMAGE
         ) {
           isExplicitlyCleared = true;
@@ -19454,11 +19621,11 @@
         localStorage.removeItem("portal_custom_bg_sheet_safe");
       }
 
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      DB.globalConfig.bgLoginUrl = globalVal;
-      DB.globalConfig.bgDashboardUrl = globalVal;
-      DB.globalConfig.backgroundUrl = globalVal;
-      DB.globalConfig.bgCleared = !globalVal;
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      DB.featureData.bgLoginUrl = globalVal;
+      DB.featureData.bgDashboardUrl = globalVal;
+      DB.featureData.backgroundUrl = globalVal;
+      DB.featureData.bgCleared = !globalVal;
 
       applyCustomBackgrounds();
       initCustomBgInputs();
@@ -19553,11 +19720,11 @@
           localStorage.setItem("portal_custom_bg_login", driveBgUrl);
           localStorage.setItem("portal_custom_bg_filename", file.name);
         } catch (e) {}
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        DB.globalConfig.bgLoginUrl = driveBgUrl;
-        DB.globalConfig.bgDashboardUrl = driveBgUrl;
-        DB.globalConfig.backgroundUrl = driveBgUrl;
-        DB.globalConfig.bgCleared = false;
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        DB.featureData.bgLoginUrl = driveBgUrl;
+        DB.featureData.bgDashboardUrl = driveBgUrl;
+        DB.featureData.backgroundUrl = driveBgUrl;
+        DB.featureData.bgCleared = false;
         applyCustomBackgrounds();
         initCustomBgInputs();
         const el = document.getElementById("bgUrlLoginScreen");
@@ -19722,8 +19889,8 @@
         const uClean = String(u.Username || "").trim().toLowerCase();
         if (uClean) {
           blockedList = blockedList.filter(name => String(name || "").trim().toLowerCase() !== uClean);
-          if (DB.globalConfig && DB.globalConfig.loginLockouts && DB.globalConfig.loginLockouts[uClean]) {
-            delete DB.globalConfig.loginLockouts[uClean];
+          if (DB.featureData && DB.featureData.loginLockouts && DB.featureData.loginLockouts[uClean]) {
+            delete DB.featureData.loginLockouts[uClean];
           }
           if (typeof resetLoginLockoutState === "function") {
             resetLoginLockoutState(uClean);
@@ -19805,8 +19972,8 @@
               uObj.PermanentlyLockedByAttempts = false;
             }
           }
-          if (!isBlocking && DB.globalConfig && DB.globalConfig.loginLockouts && DB.globalConfig.loginLockouts[targetClean]) {
-            delete DB.globalConfig.loginLockouts[targetClean];
+          if (!isBlocking && DB.featureData && DB.featureData.loginLockouts && DB.featureData.loginLockouts[targetClean]) {
+            delete DB.featureData.loginLockouts[targetClean];
           }
           saveLocalUsersMaster(DB.users || []);
 
@@ -20171,10 +20338,10 @@
           }
         });
 
-        if (DB.globalConfig && typeof DB.globalConfig === "object") {
+        if (DB.featureData && typeof DB.featureData === "object") {
           let didTouchGlobalCfg = false;
-          if (Array.isArray(DB.globalConfig.paymentProofs)) {
-            DB.globalConfig.paymentProofs.forEach(p => {
+          if (Array.isArray(DB.featureData.paymentProofs)) {
+            DB.featureData.paymentProofs.forEach(p => {
               const pAadh = String(p.aadhaar || p.AadhaarNumber || "").replace(/\D/g, "").slice(0, 12);
               const pRid = String(p.renterId || "").trim();
               if ((prevDigits.length === 12 && pAadh === prevDigits) || (pRid && syncedRenterIds.has(pRid) && (!pAadh || pAadh === prevDigits))) {
@@ -20184,8 +20351,8 @@
               }
             });
           }
-          if (DB.globalConfig.renterMonthlyPhotos && typeof DB.globalConfig.renterMonthlyPhotos === "object" && prevDigits.length === 12 && prevDigits !== targetDigits) {
-            const rmp = DB.globalConfig.renterMonthlyPhotos;
+          if (DB.featureData.renterMonthlyPhotos && typeof DB.featureData.renterMonthlyPhotos === "object" && prevDigits.length === 12 && prevDigits !== targetDigits) {
+            const rmp = DB.featureData.renterMonthlyPhotos;
             Object.keys(rmp).forEach(k => {
               const entry = rmp[k];
               const keyHasOld = k.includes(prevDigits) || k.includes(formatAadhaarWithHyphens(prevDigits));
@@ -20220,8 +20387,8 @@
               }
             });
           }
-          if (DB.globalConfig.screenshotRequests && typeof DB.globalConfig.screenshotRequests === "object" && prevDigits.length === 12 && prevDigits !== targetDigits) {
-            const srMap = DB.globalConfig.screenshotRequests;
+          if (DB.featureData.screenshotRequests && typeof DB.featureData.screenshotRequests === "object" && prevDigits.length === 12 && prevDigits !== targetDigits) {
+            const srMap = DB.featureData.screenshotRequests;
             Object.keys(srMap).forEach(k => {
               const req = srMap[k];
               const keyHasOld = k.includes(prevDigits) || k.includes(formatAadhaarWithHyphens(prevDigits));
@@ -20242,8 +20409,8 @@
               }
             });
           }
-          if (Array.isArray(DB.globalConfig.maintenanceTickets) && prevDigits.length === 12 && prevDigits !== targetDigits) {
-            DB.globalConfig.maintenanceTickets.forEach(t => {
+          if (Array.isArray(DB.featureData.maintenanceTickets) && prevDigits.length === 12 && prevDigits !== targetDigits) {
+            DB.featureData.maintenanceTickets.forEach(t => {
               if (!t || typeof t !== "object") return;
               const ta = String(t.aadhaar || t.AadhaarNumber || "").replace(/\D/g, "").slice(0, 12);
               if (ta === prevDigits) {
@@ -20252,8 +20419,8 @@
               }
             });
           }
-          if (Array.isArray(DB.globalConfig.userRequests) && prevDigits.length === 12 && prevDigits !== targetDigits) {
-            DB.globalConfig.userRequests.forEach(ur => {
+          if (Array.isArray(DB.featureData.userRequests) && prevDigits.length === 12 && prevDigits !== targetDigits) {
+            DB.featureData.userRequests.forEach(ur => {
               if (!ur || typeof ur !== "object") return;
               const ua = String(ur.aadhaar || ur.AadhaarNumber || ur.identityDocNumber || "").replace(/\D/g, "").slice(0, 12);
               if (ua === prevDigits) {
@@ -20264,8 +20431,8 @@
               }
             });
           }
-          if (DB.globalConfig.privateChats && typeof DB.globalConfig.privateChats === "object" && prevDigits.length === 12 && prevDigits !== targetDigits) {
-            const pc = DB.globalConfig.privateChats;
+          if (DB.featureData.privateChats && typeof DB.featureData.privateChats === "object" && prevDigits.length === 12 && prevDigits !== targetDigits) {
+            const pc = DB.featureData.privateChats;
             Object.keys(pc).forEach(k => {
               const nextKey = replaceAadhaarInText(k);
               const list = Array.isArray(pc[k]) ? pc[k] : null;
@@ -20284,8 +20451,8 @@
               }
             });
           }
-          if (didTouchGlobalCfg && typeof saveLocalGlobalConfigMaster === "function") {
-            saveLocalGlobalConfigMaster(DB.globalConfig);
+          if (didTouchGlobalCfg && typeof saveLocalFeatureDataMaster === "function") {
+            saveLocalFeatureDataMaster(DB.featureData);
           }
         }
 
@@ -22121,12 +22288,12 @@
 
     let isSyncingLive = false;
     let lastSyncedDataHash = "";
-    let lastSyncedGlobalConfigHash = "";
+    let lastSyncedFeatureDataHash = "";
     let pendingWriteCount = 0;
     let lastWriteCompletedAt = 0;
     let pendingDashboardRenderRaf = null;
 
-    function computeCanonicalDbSyncHash(dataSource = DB, globalCfg = DB.globalConfig) {
+    function computeCanonicalDbSyncHash(dataSource = DB, globalCfg = DB.featureData) {
       try {
         const cfg = (globalCfg && typeof globalCfg === "object") ? globalCfg : {};
         return JSON.stringify({
@@ -22168,7 +22335,7 @@
         sortPropertiesAlphabetically(DB.properties);
         sessionStorage.removeItem("cached_db_snapshot");
         localStorage.removeItem("portal_full_db_backup");
-        lastSyncedDataHash = computeCanonicalDbSyncHash(DB, DB.globalConfig);
+        lastSyncedDataHash = computeCanonicalDbSyncHash(DB, DB.featureData);
       } catch (e) {}
     }
 
@@ -22763,7 +22930,7 @@
         }
       } catch (e) {}
 
-      const lockEntry = (DB && DB.globalConfig && DB.globalConfig.loginLockouts && DB.globalConfig.loginLockouts[uKeyLow]) || null;
+      const lockEntry = (DB && DB.featureData && DB.featureData.loginLockouts && DB.featureData.loginLockouts[uKeyLow]) || null;
       const isPermLocked = Boolean(
         userObj.PermanentlyLockedByAttempts === true ||
         String(userObj.IsPermanentlyBlocked || "").trim().toLowerCase() === "true" ||
@@ -22807,7 +22974,7 @@
         }
       } catch (e) {}
 
-      const lockEntry = (DB && DB.globalConfig && DB.globalConfig.loginLockouts && DB.globalConfig.loginLockouts[uKeyLow]) || null;
+      const lockEntry = (DB && DB.featureData && DB.featureData.loginLockouts && DB.featureData.loginLockouts[uKeyLow]) || null;
       if (lockEntry && lockEntry.isPermanentlyBlocked) return true;
 
       try {
@@ -22943,8 +23110,8 @@
     }
 
     function getStoredBroadcastNotifications() {
-      if (DB && DB.globalConfig && Array.isArray(DB.globalConfig.broadcastNotices)) {
-        return DB.globalConfig.broadcastNotices;
+      if (DB && DB.featureData && Array.isArray(DB.featureData.broadcastNotices)) {
+        return DB.featureData.broadcastNotices;
       }
       return [];
     }
@@ -23322,8 +23489,8 @@
     }
 
     function getStoredAppDownloadLinks() {
-      const raw = (DB && DB.globalConfig && DB.globalConfig.appDownloadLinks && typeof DB.globalConfig.appDownloadLinks === "object")
-        ? DB.globalConfig.appDownloadLinks
+      const raw = (DB && DB.featureData && DB.featureData.appDownloadLinks && typeof DB.featureData.appDownloadLinks === "object")
+        ? DB.featureData.appDownloadLinks
         : {};
       return {
         androidApkUrl: String(raw.androidApkUrl || "").trim(),
@@ -23367,13 +23534,13 @@
       if (!isValidLink(androidUrl) || !isValidLink(iosUrl)) {
         return triggerSideToast("Invalid URL", "Please enter valid http(s):// links for Android APK and iOS App.", false);
       }
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      DB.globalConfig.appDownloadLinks = {
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      DB.featureData.appDownloadLinks = {
         androidApkUrl: androidUrl,
         iosAppUrl: iosUrl,
         updatedAt: formatDateOnly(new Date())
       };
-      saveLocalGlobalConfigMaster(DB.globalConfig);
+      saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       if (editedPlatform === "android" || editedPlatform === "ios") {
         toggleAdminAppLinkEdit(editedPlatform, false);
@@ -23442,8 +23609,8 @@
         hasBaselineBroadcastNoticesSynced = true;
         hasLoadedInitialBroadcastNotices = true;
         if (prevRaw !== nextRaw) {
-          if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-          DB.globalConfig.broadcastNotices = serverNotices;
+          if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+          DB.featureData.broadcastNotices = serverNotices;
           syncNotificationsBadgeUI();
           renderNotificationsListUI();
         }
@@ -23451,8 +23618,8 @@
       }
 
       if (prevRaw !== nextRaw) {
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        DB.globalConfig.broadcastNotices = serverNotices;
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        DB.featureData.broadcastNotices = serverNotices;
         syncNotificationsBadgeUI();
         renderNotificationsListUI();
 
@@ -23769,8 +23936,8 @@
           };
         }
         cancelEditingAdminNotice();
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        DB.globalConfig.broadcastNotices = existing;
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        DB.featureData.broadcastNotices = existing;
         syncNotificationsBadgeUI();
         renderNotificationsListUI();
         const blockedNote = excludedBlockedUsernames.length > 0
@@ -23795,8 +23962,8 @@
           timestamp: Date.now()
         };
         existing.unshift(newNotice);
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        DB.globalConfig.broadcastNotices = existing;
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        DB.featureData.broadcastNotices = existing;
         if (titleInput) titleInput.value = "";
         if (bodyInput) bodyInput.value = "";
         const drawer = document.getElementById("noticeTargetPropertiesDrawer");
@@ -23834,8 +24001,8 @@
       }
       let existing = getStoredBroadcastNotifications();
       existing = existing.filter(n => n.id !== noticeId);
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      DB.globalConfig.broadcastNotices = existing;
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      DB.featureData.broadcastNotices = existing;
       syncNotificationsBadgeUI();
       renderNotificationsListUI();
       notifyCrossTabSync("notices", existing);
@@ -24065,8 +24232,8 @@
     }
 
     function getMatchingScreenshotRequestsForRenter(monthYear, propName, flatName, renterId, aadhaarNum) {
-      const reqMap = (DB.globalConfig && DB.globalConfig.screenshotRequests && typeof DB.globalConfig.screenshotRequests === "object")
-        ? DB.globalConfig.screenshotRequests
+      const reqMap = (DB.featureData && DB.featureData.screenshotRequests && typeof DB.featureData.screenshotRequests === "object")
+        ? DB.featureData.screenshotRequests
         : {};
       const cleanMonth = normalizeMonthYear(monthYear);
       const normProp = String(propName || "").trim().toLowerCase();
@@ -24183,8 +24350,8 @@
     }
 
     function getAllRequestedMonthsForRenter(propName, flatName, renterId, aadhaarNum) {
-      const reqMap = (DB.globalConfig && DB.globalConfig.screenshotRequests && typeof DB.globalConfig.screenshotRequests === "object")
-        ? DB.globalConfig.screenshotRequests
+      const reqMap = (DB.featureData && DB.featureData.screenshotRequests && typeof DB.featureData.screenshotRequests === "object")
+        ? DB.featureData.screenshotRequests
         : {};
       const candidateMonths = new Set();
       Object.keys(reqMap).forEach(k => {
@@ -24417,9 +24584,9 @@
           "warning"
         );
 
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        if (!DB.globalConfig.renterMonthlyPhotos || typeof DB.globalConfig.renterMonthlyPhotos !== "object") {
-          DB.globalConfig.renterMonthlyPhotos = {};
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        if (!DB.featureData.renterMonthlyPhotos || typeof DB.featureData.renterMonthlyPhotos !== "object") {
+          DB.featureData.renterMonthlyPhotos = {};
         }
 
         const normProp = String(propName || "").trim().toLowerCase();
@@ -24455,8 +24622,8 @@
 
         const prevSlotCache = {};
         trackKeys.forEach(tk => {
-          if (Object.prototype.hasOwnProperty.call(DB.globalConfig.renterMonthlyPhotos, tk)) {
-            prevSlotCache[tk] = DB.globalConfig.renterMonthlyPhotos[tk];
+          if (Object.prototype.hasOwnProperty.call(DB.featureData.renterMonthlyPhotos, tk)) {
+            prevSlotCache[tk] = DB.featureData.renterMonthlyPhotos[tk];
           }
         });
 
@@ -24473,7 +24640,7 @@
         const targetPhotoCol = catFieldMap[cleanCat] || "Photo1URL";
 
         trackKeys.forEach(tk => {
-          DB.globalConfig.renterMonthlyPhotos[tk] = optimisticSlot;
+          DB.featureData.renterMonthlyPhotos[tk] = optimisticSlot;
           if (window.__deletedMonthlyPhotoSlots) delete window.__deletedMonthlyPhotoSlots[tk];
           window.__recentMonthlyPhotoUploads[tk] = {
             slot: optimisticSlot,
@@ -24488,9 +24655,9 @@
 
         let didUpdateRequestStatus = false;
         // Clear slot-level request / re-request status once renter submits a new photo
-        if (DB.globalConfig.screenshotRequests && typeof DB.globalConfig.screenshotRequests === "object") {
-          Object.keys(DB.globalConfig.screenshotRequests).forEach(rk => {
-            const req = DB.globalConfig.screenshotRequests[rk];
+        if (DB.featureData.screenshotRequests && typeof DB.featureData.screenshotRequests === "object") {
+          Object.keys(DB.featureData.screenshotRequests).forEach(rk => {
+            const req = DB.featureData.screenshotRequests[rk];
             if (!req) return;
             const reqCat = canonicalMonthlyPhotoCategory(req.category || "");
             if (normalizeMonthYear(req.monthYear) === cleanMonth && reqCat === canonicalMonthlyPhotoCategory(cleanCat)) {
@@ -24527,9 +24694,9 @@
         if (!res || res.status === "error") {
           trackKeys.forEach(tk => {
             if (Object.prototype.hasOwnProperty.call(prevSlotCache, tk)) {
-              DB.globalConfig.renterMonthlyPhotos[tk] = prevSlotCache[tk];
+              DB.featureData.renterMonthlyPhotos[tk] = prevSlotCache[tk];
             } else {
-              delete DB.globalConfig.renterMonthlyPhotos[tk];
+              delete DB.featureData.renterMonthlyPhotos[tk];
             }
             if (window.__recentMonthlyPhotoUploads) delete window.__recentMonthlyPhotoUploads[tk];
           });
@@ -24540,9 +24707,9 @@
         if (!rawReturnedUrl || rawReturnedUrl.startsWith("data:")) {
           trackKeys.forEach(tk => {
             if (Object.prototype.hasOwnProperty.call(prevSlotCache, tk)) {
-              DB.globalConfig.renterMonthlyPhotos[tk] = prevSlotCache[tk];
+              DB.featureData.renterMonthlyPhotos[tk] = prevSlotCache[tk];
             } else {
-              delete DB.globalConfig.renterMonthlyPhotos[tk];
+              delete DB.featureData.renterMonthlyPhotos[tk];
             }
             if (window.__recentMonthlyPhotoUploads) delete window.__recentMonthlyPhotoUploads[tk];
           });
@@ -24551,7 +24718,7 @@
         const driveUrl = normalizeGoogleDriveImageUrl(rawReturnedUrl);
 
         if (res.renterMonthlyPhotos && typeof res.renterMonthlyPhotos === "object") {
-          DB.globalConfig.renterMonthlyPhotos = { ...res.renterMonthlyPhotos };
+          DB.featureData.renterMonthlyPhotos = { ...res.renterMonthlyPhotos };
         }
 
         const savedSlot = {
@@ -24573,7 +24740,7 @@
           trackKeys.push(canonicalReturnedKey);
         }
         trackKeys.forEach(tk => {
-          DB.globalConfig.renterMonthlyPhotos[tk] = savedSlot;
+          DB.featureData.renterMonthlyPhotos[tk] = savedSlot;
           window.__recentMonthlyPhotoUploads[tk] = {
             slot: savedSlot,
             targetPhotoCol,
@@ -24624,7 +24791,7 @@
             saveStoredPaymentProofs([proofEntry, ...existingProofs]);
           }
         }
-        saveLocalGlobalConfigMaster(DB.globalConfig);
+        saveLocalFeatureDataMaster(DB.featureData);
         saveDbSnapshotToCache();
         renderAllDashboardUI();
         if (typeof renderAdminScreenshotVerificationGrid === "function") {
@@ -24636,7 +24803,7 @@
         if (didUpdateRequestStatus) {
           sendFirebaseAction({
             action: "saveScreenshotRequests",
-            screenshotRequests: DB.globalConfig.screenshotRequests
+            screenshotRequests: DB.featureData.screenshotRequests
           }).catch(() => {});
         }
 
@@ -24680,8 +24847,8 @@
       const keysToDelete = [explicitSlotKey, monthlySlotKey, flatSlotKey, aadhaarSlotKey, aadhaarNewSlotKey].filter(Boolean);
 
       let fileIdToDelete = "";
-      if (DB.globalConfig && DB.globalConfig.renterMonthlyPhotos) {
-        const photosMap = DB.globalConfig.renterMonthlyPhotos;
+      if (DB.featureData && DB.featureData.renterMonthlyPhotos) {
+        const photosMap = DB.featureData.renterMonthlyPhotos;
         Object.keys(photosMap).forEach(k => {
           const entry = photosMap[k];
           if (!entry || typeof entry !== "object") return;
@@ -24737,7 +24904,7 @@
         });
       }
 
-      saveLocalGlobalConfigMaster(DB.globalConfig);
+      saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       renderAllDashboardUI();
       if (typeof renderAdminScreenshotVerificationGrid === "function") {
@@ -24759,9 +24926,9 @@
         category: cleanCat
       });
       if (delRes && delRes.renterMonthlyPhotos && typeof delRes.renterMonthlyPhotos === "object") {
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        DB.globalConfig.renterMonthlyPhotos = { ...delRes.renterMonthlyPhotos };
-        saveLocalGlobalConfigMaster(DB.globalConfig);
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        DB.featureData.renterMonthlyPhotos = { ...delRes.renterMonthlyPhotos };
+        saveLocalFeatureDataMaster(DB.featureData);
         saveDbSnapshotToCache();
         renderAllDashboardUI();
         if (typeof renderAdminScreenshotVerificationGrid === "function") {
@@ -24816,9 +24983,9 @@
 
     function refreshRenterInlineMaintenanceTicketsFromSheet() {
       fetchGasSheetData(true, true).then(freshSheet => {
-        if (freshSheet && freshSheet.globalConfig && Array.isArray(freshSheet.globalConfig.maintenanceTickets)) {
-          if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-          DB.globalConfig.maintenanceTickets = freshSheet.globalConfig.maintenanceTickets;
+        if (freshSheet && freshSheet.featureData && Array.isArray(freshSheet.featureData.maintenanceTickets)) {
+          if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+          DB.featureData.maintenanceTickets = freshSheet.featureData.maintenanceTickets;
           saveDbSnapshotToCache();
           if (typeof renderAllDashboardUI === "function") renderAllDashboardUI();
         }
@@ -24932,16 +25099,16 @@
       if (typeof fetchGasSheetData !== "function") return;
       try {
         const freshRes = await fetchGasSheetData(true, true);
-        if (freshRes && freshRes.globalConfig && Array.isArray(freshRes.globalConfig.paymentProofs)) {
-          const rawServerProofs = freshRes.globalConfig.paymentProofs;
+        if (freshRes && freshRes.featureData && Array.isArray(freshRes.featureData.paymentProofs)) {
+          const rawServerProofs = freshRes.featureData.paymentProofs;
           const filteredServerProofs = window.__deletedPaymentProofIds
             ? rawServerProofs.filter(p => {
                 const pid = String(p?.id || p?.ProofID || "");
                 return !(pid && window.__deletedPaymentProofIds[pid]);
               })
             : rawServerProofs;
-          if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-          DB.globalConfig.paymentProofs = filteredServerProofs;
+          if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+          DB.featureData.paymentProofs = filteredServerProofs;
           saveDbSnapshotToCache();
         }
       } catch (e) {}
@@ -25034,7 +25201,7 @@
           } finally {
             window.__skipInlineUtrAutoRecord = false;
           }
-          const latestMap = (DB.globalConfig && DB.globalConfig.renterMonthlyPhotos) || {};
+          const latestMap = (DB.featureData && DB.featureData.renterMonthlyPhotos) || {};
           const slotMatchKey = Object.keys(latestMap).find(k => {
             const entry = latestMap[k];
             return entry && canonicalMonthlyPhotoCategory(entry.category || "") === "completed_payment" &&
@@ -25084,8 +25251,8 @@
         if (typeof saveStoredPaymentProofs === "function") {
           const saveRes = await saveStoredPaymentProofs([newProof, ...list]);
           if (saveRes && saveRes.status === "error" && saveRes.duplicateUtr) {
-            if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-            DB.globalConfig.paymentProofs = list;
+            if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+            DB.featureData.paymentProofs = list;
             saveDbSnapshotToCache();
             renderAllDashboardUI();
             const errMsg = saveRes.message || `UTR ${utr} has already been submitted. Each UTR number can only be submitted once.`;
@@ -25812,8 +25979,8 @@
         const renterMonthReqStatus = getMatchingScreenshotRequestsForRenter(defaultMonthlyUploadMonth, targetProp, targetFlat, primaryRenter.RenterID, effectiveAadhaar);
         const hasBulkRequest = Boolean(renterMonthReqStatus.hasBulkAllRequest);
         const hasAnyReqForMonth = Boolean(renterMonthReqStatus.hasAnyRequest);
-        const monthlyPhotosMap = (DB.globalConfig && DB.globalConfig.renterMonthlyPhotos && typeof DB.globalConfig.renterMonthlyPhotos === "object")
-          ? DB.globalConfig.renterMonthlyPhotos
+        const monthlyPhotosMap = (DB.featureData && DB.featureData.renterMonthlyPhotos && typeof DB.featureData.renterMonthlyPhotos === "object")
+          ? DB.featureData.renterMonthlyPhotos
           : {};
         const normPropKey = String(targetProp || "").trim().toLowerCase();
         const normFlatKey = String(targetFlat || "").trim().toLowerCase();
@@ -26763,7 +26930,7 @@
           : "";
         const flatChecklistData = (assignedFlatObj?.ApplianceChecklist && Object.keys(assignedFlatObj.ApplianceChecklist).length > 0)
           ? assignedFlatObj.ApplianceChecklist
-          : ((flatChecklistStorageKey && DB.globalConfig?.flatChecklists?.[flatChecklistStorageKey]) || {});
+          : ((flatChecklistStorageKey && DB.featureData?.flatChecklists?.[flatChecklistStorageKey]) || {});
         const clFans = Number(flatChecklistData.fans ?? 0);
         const clBulbs = Number(flatChecklistData.bulbs ?? 0);
         const clGeysers = Number(flatChecklistData.geysers ?? 0);
@@ -28054,7 +28221,7 @@
         
         const res = await firebaseGetInitialData();
         if (res && res.status === "success" && !activeUser) {
-          syncServerBackgroundsToLocal(res.globalConfig || res, res.bgLoginUrl || "", res.bgDashboardUrl || "", Boolean(res.globalConfig));
+          syncServerBackgroundsToLocal(res.featureData || res, res.bgLoginUrl || "", res.bgDashboardUrl || "", Boolean(res.featureData));
         }
       } catch (e) {} finally {
         isPrewarmingServer = false;
@@ -28308,40 +28475,40 @@
       const liveLogs = Array.isArray(res.loginHistory) ? res.loginHistory.slice(0, 30) : [];
       DB.loginHistory = (String(activeRole).toLowerCase() === "admin" || (activeRole === "Manager" && hasManagerPermission("controlOf"))) ? liveLogs : [];
 
-      if (res.globalConfig && typeof res.globalConfig === "object") {
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
+      if (res.featureData && typeof res.featureData === "object") {
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
         const mergedMonthlyPhotos = {
-          ...(DB.globalConfig.renterMonthlyPhotos && typeof DB.globalConfig.renterMonthlyPhotos === "object" ? DB.globalConfig.renterMonthlyPhotos : {}),
-          ...(res.globalConfig.renterMonthlyPhotos && typeof res.globalConfig.renterMonthlyPhotos === "object" ? res.globalConfig.renterMonthlyPhotos : {})
+          ...(DB.featureData.renterMonthlyPhotos && typeof DB.featureData.renterMonthlyPhotos === "object" ? DB.featureData.renterMonthlyPhotos : {}),
+          ...(res.featureData.renterMonthlyPhotos && typeof res.featureData.renterMonthlyPhotos === "object" ? res.featureData.renterMonthlyPhotos : {})
         };
         const mergedScreenshotReqs = {
-          ...(DB.globalConfig.screenshotRequests && typeof DB.globalConfig.screenshotRequests === "object" ? DB.globalConfig.screenshotRequests : {}),
-          ...(res.globalConfig.screenshotRequests && typeof res.globalConfig.screenshotRequests === "object" ? res.globalConfig.screenshotRequests : {})
+          ...(DB.featureData.screenshotRequests && typeof DB.featureData.screenshotRequests === "object" ? DB.featureData.screenshotRequests : {}),
+          ...(res.featureData.screenshotRequests && typeof res.featureData.screenshotRequests === "object" ? res.featureData.screenshotRequests : {})
         };
         window.__portalSessionStartedAt = Date.now();
-        DB.globalConfig = {
-          ...DB.globalConfig,
-          ...res.globalConfig,
+        DB.featureData = {
+          ...DB.featureData,
+          ...res.featureData,
           renterMonthlyPhotos: mergedMonthlyPhotos,
           screenshotRequests: mergedScreenshotReqs,
-          contactConfig: (res.globalConfig.contactConfig && typeof res.globalConfig.contactConfig === "object") ? res.globalConfig.contactConfig : {},
-          broadcastNotices: Array.isArray(res.globalConfig.broadcastNotices) ? res.globalConfig.broadcastNotices : [],
-          privateChats: (res.globalConfig.privateChats && typeof res.globalConfig.privateChats === "object") ? res.globalConfig.privateChats : {},
-          paymentProofs: Array.isArray(res.globalConfig.paymentProofs) ? res.globalConfig.paymentProofs : [],
-          maintenanceTickets: Array.isArray(res.globalConfig.maintenanceTickets) ? res.globalConfig.maintenanceTickets : [],
-          appDownloadLinks: (res.globalConfig.appDownloadLinks && typeof res.globalConfig.appDownloadLinks === "object")
-            ? res.globalConfig.appDownloadLinks
-            : (DB.globalConfig.appDownloadLinks || { androidApkUrl: "", iosAppUrl: "" })
+          contactConfig: (res.featureData.contactConfig && typeof res.featureData.contactConfig === "object") ? res.featureData.contactConfig : {},
+          broadcastNotices: Array.isArray(res.featureData.broadcastNotices) ? res.featureData.broadcastNotices : [],
+          privateChats: (res.featureData.privateChats && typeof res.featureData.privateChats === "object") ? res.featureData.privateChats : {},
+          paymentProofs: Array.isArray(res.featureData.paymentProofs) ? res.featureData.paymentProofs : [],
+          maintenanceTickets: Array.isArray(res.featureData.maintenanceTickets) ? res.featureData.maintenanceTickets : [],
+          appDownloadLinks: (res.featureData.appDownloadLinks && typeof res.featureData.appDownloadLinks === "object")
+            ? res.featureData.appDownloadLinks
+            : (DB.featureData.appDownloadLinks || { androidApkUrl: "", iosAppUrl: "" })
         };
         try {
           if (typeof initAdminContactSettingsInputs === "function") initAdminContactSettingsInputs();
           if (typeof renderContactUsDynamicBody === "function") renderContactUsDynamicBody();
         } catch (e) {}
         if (typeof syncServerBroadcastNoticesToLocal === "function") {
-          syncServerBroadcastNoticesToLocal(DB.globalConfig.broadcastNotices, false);
+          syncServerBroadcastNoticesToLocal(DB.featureData.broadcastNotices, false);
         }
         if (typeof syncServerPrivateChatsToLocal === "function") {
-          syncServerPrivateChatsToLocal(DB.globalConfig.privateChats, true);
+          syncServerPrivateChatsToLocal(DB.featureData.privateChats, true);
         }
         if (typeof renderAdminMaintenanceTickets === "function") {
           renderAdminMaintenanceTickets();
@@ -28373,7 +28540,7 @@
       try {
         const knownUser = (Array.isArray(DB.users) ? DB.users : []).find(usr => String(usr.Username || "").trim().toLowerCase() === u);
         const knownStatus = knownUser ? String(knownUser.Status || knownUser.AccountStatus || "Active").trim().toLowerCase() : "";
-        const sheetLocks = (DB.globalConfig && DB.globalConfig.loginLockouts) || {};
+        const sheetLocks = (DB.featureData && DB.featureData.loginLockouts) || {};
         const sheetLock = sheetLocks[u] || null;
         if (knownUser && knownStatus === "active" && !sheetLock?.isPermanentlyBlocked) {
           // If live Google Sheet says the user is Active and not locked there, discard stale local block cache
@@ -28440,8 +28607,8 @@
       try {
         localStorage.removeItem(getLoginLockoutKey(u));
       } catch (e) {}
-      if (DB.globalConfig && DB.globalConfig.loginLockouts && DB.globalConfig.loginLockouts[u]) {
-        delete DB.globalConfig.loginLockouts[u];
+      if (DB.featureData && DB.featureData.loginLockouts && DB.featureData.loginLockouts[u]) {
+        delete DB.featureData.loginLockouts[u];
       }
     }
 
@@ -28699,7 +28866,7 @@
         }
 
         const liveSt = String(matchedUser?.Status || matchedUser?.AccountStatus || "Active").trim().toLowerCase();
-        const sheetLocks = (DB.globalConfig && DB.globalConfig.loginLockouts) || {};
+        const sheetLocks = (DB.featureData && DB.featureData.loginLockouts) || {};
         const sheetLock = sheetLocks[cleanVal] || null;
 
         if (liveSt === "blocked" || liveSt === "suspended" || liveSt === "inactive" || (sheetLock && sheetLock.isPermanentlyBlocked)) {
@@ -28814,7 +28981,7 @@
         const liveUsers = Array.isArray(DB.users) ? DB.users : [];
         const liveMatchedU = liveUsers.find(u => String(u.Username || "").trim().toLowerCase() === cleanU);
         const liveStatus = String(liveMatchedU?.Status || liveMatchedU?.AccountStatus || "Active").trim().toLowerCase();
-        const sheetLocks = (DB.globalConfig && DB.globalConfig.loginLockouts) || {};
+        const sheetLocks = (DB.featureData && DB.featureData.loginLockouts) || {};
         const sheetLock = sheetLocks[cleanU] || null;
         const stillBlockedOnServer = liveMatchedU
           ? (liveStatus === "blocked" || liveStatus === "suspended" || liveStatus === "inactive" || Boolean(sheetLock?.isPermanentlyBlocked))
@@ -28935,7 +29102,7 @@
           if (passEl) passEl.value = "";
 
           try {
-            syncServerBackgroundsToLocal(res.globalConfig || res, res.bgLoginUrl || res.bgLogin, res.bgDashboardUrl || res.bgDashboard, Boolean(res.globalConfig));
+            syncServerBackgroundsToLocal(res.featureData || res, res.bgLoginUrl || res.bgLogin, res.bgDashboardUrl || res.bgDashboard, Boolean(res.featureData));
           } catch (e) {
             console.warn(e);
           }
@@ -29223,16 +29390,16 @@
             khetRecords: incomingKhetRecords,
             khetPartners: incomingKhetPartners,
             kharchRecords: incomingKharchRecords
-          }, res.globalConfig || DB.globalConfig);
+          }, res.featureData || DB.featureData);
 
-          const incomingGlobalConfigHash = JSON.stringify({
-            gc: res.globalConfig || null,
+          const incomingFeatureDataHash = JSON.stringify({
+            fd: res.featureData || null,
             bgl: res.bgLoginUrl || res.userBgLogin || "",
             bgd: res.bgDashboardUrl || res.userBgDashboard || ""
           });
 
           const hasDataChanged = incomingHash !== lastSyncedDataHash;
-          const hasGlobalConfigChanged = incomingGlobalConfigHash !== lastSyncedGlobalConfigHash;
+          const hasFeatureDataChanged = incomingFeatureDataHash !== lastSyncedFeatureDataHash;
 
           if (hasDataChanged || forceRender) {
             DB.properties = incomingProperties;
@@ -29249,17 +29416,17 @@
             rebindSelectedFlatAndRenterReferences();
           }
 
-          if (hasGlobalConfigChanged || forceRender) {
-            lastSyncedGlobalConfigHash = incomingGlobalConfigHash;
-            syncServerBackgroundsToLocal(res.globalConfig || res, res.bgLoginUrl || res.userBgLogin || "", res.bgDashboardUrl || res.userBgDashboard || "", Boolean(res.globalConfig));
-            if (res.globalConfig && typeof res.globalConfig === "object") {
-              if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
+          if (hasFeatureDataChanged || forceRender) {
+            lastSyncedFeatureDataHash = incomingFeatureDataHash;
+            syncServerBackgroundsToLocal(res.featureData || res, res.bgLoginUrl || res.userBgLogin || "", res.bgDashboardUrl || res.userBgDashboard || "", Boolean(res.featureData));
+            if (res.featureData && typeof res.featureData === "object") {
+              if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
               const trustServerMonthly = Boolean(res._liveSheetVerified && !pendingWriteCount);
               const mergedMonthlyPhotos = trustServerMonthly
-                ? { ...((res.globalConfig.renterMonthlyPhotos && typeof res.globalConfig.renterMonthlyPhotos === "object") ? res.globalConfig.renterMonthlyPhotos : {}) }
+                ? { ...((res.featureData.renterMonthlyPhotos && typeof res.featureData.renterMonthlyPhotos === "object") ? res.featureData.renterMonthlyPhotos : {}) }
                 : {
-                    ...(DB.globalConfig.renterMonthlyPhotos && typeof DB.globalConfig.renterMonthlyPhotos === "object" ? DB.globalConfig.renterMonthlyPhotos : {}),
-                    ...(res.globalConfig.renterMonthlyPhotos && typeof res.globalConfig.renterMonthlyPhotos === "object" ? res.globalConfig.renterMonthlyPhotos : {})
+                    ...(DB.featureData.renterMonthlyPhotos && typeof DB.featureData.renterMonthlyPhotos === "object" ? DB.featureData.renterMonthlyPhotos : {}),
+                    ...(res.featureData.renterMonthlyPhotos && typeof res.featureData.renterMonthlyPhotos === "object" ? res.featureData.renterMonthlyPhotos : {})
                   };
 
               // Preserve any photos uploaded in the last 90s against slower sheet reads, and respect admin deletes in the last 30s
@@ -29300,12 +29467,12 @@
               }
 
               const mergedScreenshotReqs = trustServerMonthly
-                ? ((res.globalConfig.screenshotRequests && typeof res.globalConfig.screenshotRequests === "object") ? res.globalConfig.screenshotRequests : {})
+                ? ((res.featureData.screenshotRequests && typeof res.featureData.screenshotRequests === "object") ? res.featureData.screenshotRequests : {})
                 : {
-                    ...(DB.globalConfig.screenshotRequests && typeof DB.globalConfig.screenshotRequests === "object" ? DB.globalConfig.screenshotRequests : {}),
-                    ...(res.globalConfig.screenshotRequests && typeof res.globalConfig.screenshotRequests === "object" ? res.globalConfig.screenshotRequests : {})
+                    ...(DB.featureData.screenshotRequests && typeof DB.featureData.screenshotRequests === "object" ? DB.featureData.screenshotRequests : {}),
+                    ...(res.featureData.screenshotRequests && typeof res.featureData.screenshotRequests === "object" ? res.featureData.screenshotRequests : {})
                   };
-              const rawServerProofs = Array.isArray(res.globalConfig.paymentProofs) ? res.globalConfig.paymentProofs : [];
+              const rawServerProofs = Array.isArray(res.featureData.paymentProofs) ? res.featureData.paymentProofs : [];
               const filteredServerProofs = window.__deletedPaymentProofIds
                 ? rawServerProofs.filter(p => {
                     const pid = String(p?.id || p?.ProofID || "");
@@ -29315,19 +29482,19 @@
                     return true;
                   })
                 : rawServerProofs;
-              DB.globalConfig = {
-                ...DB.globalConfig,
-                ...res.globalConfig,
+              DB.featureData = {
+                ...DB.featureData,
+                ...res.featureData,
                 renterMonthlyPhotos: mergedMonthlyPhotos,
                 screenshotRequests: mergedScreenshotReqs,
-                contactConfig: (res.globalConfig.contactConfig && typeof res.globalConfig.contactConfig === "object") ? res.globalConfig.contactConfig : {},
-                broadcastNotices: Array.isArray(res.globalConfig.broadcastNotices) ? res.globalConfig.broadcastNotices : [],
-                privateChats: (res.globalConfig.privateChats && typeof res.globalConfig.privateChats === "object") ? res.globalConfig.privateChats : {},
+                contactConfig: (res.featureData.contactConfig && typeof res.featureData.contactConfig === "object") ? res.featureData.contactConfig : {},
+                broadcastNotices: Array.isArray(res.featureData.broadcastNotices) ? res.featureData.broadcastNotices : [],
+                privateChats: (res.featureData.privateChats && typeof res.featureData.privateChats === "object") ? res.featureData.privateChats : {},
                 paymentProofs: filteredServerProofs,
-                maintenanceTickets: Array.isArray(res.globalConfig.maintenanceTickets) ? res.globalConfig.maintenanceTickets : [],
-                appDownloadLinks: (res.globalConfig.appDownloadLinks && typeof res.globalConfig.appDownloadLinks === "object")
-                  ? res.globalConfig.appDownloadLinks
-                  : (DB.globalConfig.appDownloadLinks || { androidApkUrl: "", iosAppUrl: "" })
+                maintenanceTickets: Array.isArray(res.featureData.maintenanceTickets) ? res.featureData.maintenanceTickets : [],
+                appDownloadLinks: (res.featureData.appDownloadLinks && typeof res.featureData.appDownloadLinks === "object")
+                  ? res.featureData.appDownloadLinks
+                  : (DB.featureData.appDownloadLinks || { androidApkUrl: "", iosAppUrl: "" })
               };
               if (typeof initAdminAppDownloadLinksForm === "function" && document.body.classList.contains("admin-ops-hub-open") && window.activeAdminOpsHubTab === "applinks") {
                 initAdminAppDownloadLinksForm();
@@ -29338,10 +29505,10 @@
                 renderContactUsDynamicBody();
               }
               if (typeof syncServerBroadcastNoticesToLocal === "function") {
-                syncServerBroadcastNoticesToLocal(DB.globalConfig.broadcastNotices, true);
+                syncServerBroadcastNoticesToLocal(DB.featureData.broadcastNotices, true);
               }
               if (typeof syncServerPrivateChatsToLocal === "function") {
-                syncServerPrivateChatsToLocal(DB.globalConfig.privateChats);
+                syncServerPrivateChatsToLocal(DB.featureData.privateChats);
               }
               const maintModalEl = document.getElementById("renterMaintenanceModal");
               if (maintModalEl && maintModalEl.classList.contains("active") && typeof renderRenterMaintenanceModalBody === "function") {
@@ -29353,7 +29520,7 @@
             }
           }
 
-          if (hasDataChanged || hasGlobalConfigChanged || forceRender) {
+          if (hasDataChanged || hasFeatureDataChanged || forceRender) {
             saveDbSnapshotToCache();
           }
 
@@ -31983,7 +32150,7 @@
         let blockedList = [];
         try { blockedList = JSON.parse(localStorage.getItem("portal_blocked_users") || "[]"); } catch (e) {}
         const uKeyLow = String(u.Username || "").trim().toLowerCase();
-        const lockEntry = (DB.globalConfig && DB.globalConfig.loginLockouts && DB.globalConfig.loginLockouts[uKeyLow]) || null;
+        const lockEntry = (DB.featureData && DB.featureData.loginLockouts && DB.featureData.loginLockouts[uKeyLow]) || null;
         const isPermLockedByAttempts = Boolean(
           u.PermanentlyLockedByAttempts === true ||
           String(u.IsPermanentlyBlocked || "").toLowerCase() === "true" ||
@@ -32186,9 +32353,9 @@
         u.IsPermanentlyBlocked = "false";
         u.PermanentlyLockedByAttempts = false;
         u.MovedOutAutoBlocked = false;
-        if (DB.globalConfig && DB.globalConfig.loginLockouts) {
-          delete DB.globalConfig.loginLockouts[uKeyLow];
-          delete DB.globalConfig.loginLockouts[rawEnteredUsername];
+        if (DB.featureData && DB.featureData.loginLockouts) {
+          delete DB.featureData.loginLockouts[uKeyLow];
+          delete DB.featureData.loginLockouts[rawEnteredUsername];
         }
         if (typeof resetLoginLockoutState === "function") {
           resetLoginLockoutState(uKeyLow);
@@ -32295,7 +32462,7 @@
       const enriched = list.map(u => {
         const roleStr = String(u.Role || "Admin").trim();
         const uKeyLow = String(u.Username || "").trim().toLowerCase();
-        const lockEntry = (DB.globalConfig && DB.globalConfig.loginLockouts && DB.globalConfig.loginLockouts[uKeyLow]) || null;
+        const lockEntry = (DB.featureData && DB.featureData.loginLockouts && DB.featureData.loginLockouts[uKeyLow]) || null;
         const isPermLockedByAttempts = Boolean(
           u.PermanentlyLockedByAttempts === true ||
           String(u.IsPermanentlyBlocked || "").toLowerCase() === "true" ||
@@ -32538,8 +32705,8 @@
           const targetFlat = String(targetUserObj?.AssignedFlat || "").trim().toLowerCase();
 
           DB.users = (DB.users || []).filter(u => String(u.Username || "").trim().toLowerCase() !== targetClean);
-          if ((!targetUserObj || targetRole === "renter") && DB.globalConfig && Array.isArray(DB.globalConfig.maintenanceTickets)) {
-            DB.globalConfig.maintenanceTickets = DB.globalConfig.maintenanceTickets.filter(t => {
+          if ((!targetUserObj || targetRole === "renter") && DB.featureData && Array.isArray(DB.featureData.maintenanceTickets)) {
+            DB.featureData.maintenanceTickets = DB.featureData.maintenanceTickets.filter(t => {
               if (!t) return false;
               const tBy = String(t.submittedBy || "").trim().toLowerCase();
               if (tBy && tBy === targetClean) return false;
@@ -32548,7 +32715,7 @@
               if (targetProp && targetFlat && isSamePropAndFlat(t.propertyName, t.flatName, targetProp, targetFlat)) return false;
               return true;
             });
-            saveLocalGlobalConfigMaster(DB.globalConfig);
+            saveLocalFeatureDataMaster(DB.featureData);
             if (typeof renderAdminMaintenanceTickets === "function") renderAdminMaintenanceTickets();
           }
           if (typeof removeVerifiedUserAuth === "function") {
@@ -32795,11 +32962,11 @@
       const selectedMonthLabel = typeof formatMonthLabel === "function" ? formatMonthLabel(selectedMonth) : selectedMonth;
 
       const query = String(document.getElementById("screenshotVerifySearchInput")?.value || "").trim().toLowerCase();
-      const monthlyPhotosMap = (DB.globalConfig && DB.globalConfig.renterMonthlyPhotos && typeof DB.globalConfig.renterMonthlyPhotos === "object")
-        ? DB.globalConfig.renterMonthlyPhotos
+      const monthlyPhotosMap = (DB.featureData && DB.featureData.renterMonthlyPhotos && typeof DB.featureData.renterMonthlyPhotos === "object")
+        ? DB.featureData.renterMonthlyPhotos
         : {};
-      const screenshotReqMap = (DB.globalConfig && DB.globalConfig.screenshotRequests && typeof DB.globalConfig.screenshotRequests === "object")
-        ? DB.globalConfig.screenshotRequests
+      const screenshotReqMap = (DB.featureData && DB.featureData.screenshotRequests && typeof DB.featureData.screenshotRequests === "object")
+        ? DB.featureData.screenshotRequests
         : {};
       const isStrictAdmin = String(activeRole || "").trim().toLowerCase() === "admin";
 
@@ -33251,9 +33418,9 @@
       window.selectedAdminScreenshotVerifyMonth = selectedMonth;
       const monthLabel = typeof formatMonthLabel === "function" ? formatMonthLabel(selectedMonth) : selectedMonth;
 
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      if (!DB.globalConfig.screenshotRequests || typeof DB.globalConfig.screenshotRequests !== "object") {
-        DB.globalConfig.screenshotRequests = {};
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      if (!DB.featureData.screenshotRequests || typeof DB.featureData.screenshotRequests !== "object") {
+        DB.featureData.screenshotRequests = {};
       }
 
       const cleanPropRaw = String(targetProp || "").trim();
@@ -33326,16 +33493,16 @@
         requestedAt: getIstNowIsoTimestamp()
       };
 
-      DB.globalConfig.screenshotRequests[reqKey] = reqEntry;
+      DB.featureData.screenshotRequests[reqKey] = reqEntry;
       if (isSingleRenter) {
-        const bulkEntry = DB.globalConfig.screenshotRequests[`ALL_ACTIVE__${selectedMonth}`];
+        const bulkEntry = DB.featureData.screenshotRequests[`ALL_ACTIVE__${selectedMonth}`];
         if (bulkEntry && Array.isArray(bulkEntry.excludedRenters)) {
           bulkEntry.excludedRenters = bulkEntry.excludedRenters.filter(tr =>
             !doesRenterMatchTargetEntry(tr, normProp, normFlat, cleanRenterId.toLowerCase(), cleanAadh)
           );
         }
       }
-      saveLocalGlobalConfigMaster(DB.globalConfig);
+      saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       renderAdminScreenshotVerificationGrid();
       renderAllDashboardUI();
@@ -33361,7 +33528,7 @@
         renterId: reqEntry.renterId,
         aadhaar: reqEntry.aadhaar,
         renterName: reqEntry.renterName,
-        screenshotRequests: DB.globalConfig.screenshotRequests
+        screenshotRequests: DB.featureData.screenshotRequests
       });
     }
 
@@ -33376,15 +33543,15 @@
       window.selectedAdminScreenshotVerifyMonth = selectedMonth;
       const monthLabel = typeof formatMonthLabel === "function" ? formatMonthLabel(selectedMonth) : selectedMonth;
 
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      if (!DB.globalConfig.screenshotRequests || typeof DB.globalConfig.screenshotRequests !== "object") {
-        DB.globalConfig.screenshotRequests = {};
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      if (!DB.featureData.screenshotRequests || typeof DB.featureData.screenshotRequests !== "object") {
+        DB.featureData.screenshotRequests = {};
       }
 
       const closedIso = getIstNowIsoTimestamp();
       const closedBy = activeUser || "Admin";
-      Object.keys(DB.globalConfig.screenshotRequests).forEach(k => {
-        const entry = DB.globalConfig.screenshotRequests[k];
+      Object.keys(DB.featureData.screenshotRequests).forEach(k => {
+        const entry = DB.featureData.screenshotRequests[k];
         if (!entry || typeof entry !== "object") return;
         if (normalizeMonthYear(entry.monthYear) === selectedMonth) {
           entry.status = "closed";
@@ -33394,8 +33561,8 @@
       });
 
       const globalKey = `ALL_ACTIVE__${selectedMonth}`;
-      DB.globalConfig.screenshotRequests[globalKey] = {
-        ...(DB.globalConfig.screenshotRequests[globalKey] || {}),
+      DB.featureData.screenshotRequests[globalKey] = {
+        ...(DB.featureData.screenshotRequests[globalKey] || {}),
         requestKey: globalKey,
         scope: "ALL_ACTIVE",
         status: "closed",
@@ -33404,7 +33571,7 @@
         closedAt: closedIso
       };
 
-      saveLocalGlobalConfigMaster(DB.globalConfig);
+      saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       renderAdminScreenshotVerificationGrid();
       renderAllDashboardUI();
@@ -33420,7 +33587,7 @@
         requesterRole: activeRole || "Admin",
         requesterUsername: activeUser || "Admin",
         monthYear: selectedMonth,
-        screenshotRequests: DB.globalConfig.screenshotRequests
+        screenshotRequests: DB.featureData.screenshotRequests
       });
     }
 
@@ -33435,9 +33602,9 @@
       window.selectedAdminScreenshotVerifyMonth = selectedMonth;
       const monthLabel = typeof formatMonthLabel === "function" ? formatMonthLabel(selectedMonth) : selectedMonth;
 
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      if (!DB.globalConfig.screenshotRequests || typeof DB.globalConfig.screenshotRequests !== "object") {
-        DB.globalConfig.screenshotRequests = {};
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      if (!DB.featureData.screenshotRequests || typeof DB.featureData.screenshotRequests !== "object") {
+        DB.featureData.screenshotRequests = {};
       }
 
       const cleanPropRaw = String(targetProp || "").trim();
@@ -33456,8 +33623,8 @@
         flatName: cleanFlatRaw
       };
 
-      Object.keys(DB.globalConfig.screenshotRequests).forEach(k => {
-        const entry = DB.globalConfig.screenshotRequests[k];
+      Object.keys(DB.featureData.screenshotRequests).forEach(k => {
+        const entry = DB.featureData.screenshotRequests[k];
         if (!entry || typeof entry !== "object") return;
         if (normalizeMonthYear(entry.monthYear) !== selectedMonth) return;
 
@@ -33511,7 +33678,7 @@
 
       const reqKey = `RENTER__${normProp}__${normFlat}__${cleanRenterId || cleanAadh || "r"}__${selectedMonth}`;
       const closedEntry = {
-        ...(DB.globalConfig.screenshotRequests[reqKey] || {}),
+        ...(DB.featureData.screenshotRequests[reqKey] || {}),
         requestKey: reqKey,
         scope: "RENTER",
         status: "closed",
@@ -33525,9 +33692,9 @@
         closedAt: closedIso,
         updatedAt: closedIso
       };
-      DB.globalConfig.screenshotRequests[reqKey] = closedEntry;
+      DB.featureData.screenshotRequests[reqKey] = closedEntry;
 
-      saveLocalGlobalConfigMaster(DB.globalConfig);
+      saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       renderAdminScreenshotVerificationGrid();
       renderAllDashboardUI();
@@ -33551,7 +33718,7 @@
         renterId: cleanRenterId,
         aadhaar: cleanAadh,
         renterName: targetName || "",
-        screenshotRequests: DB.globalConfig.screenshotRequests
+        screenshotRequests: DB.featureData.screenshotRequests
       });
     }
 
@@ -33567,9 +33734,9 @@
       const cleanRenterId = String(renterId || "").trim();
       const monthLabel = typeof formatMonthLabel === "function" ? formatMonthLabel(cleanMonth) : cleanMonth;
 
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      if (!DB.globalConfig.screenshotRequests || typeof DB.globalConfig.screenshotRequests !== "object") {
-        DB.globalConfig.screenshotRequests = {};
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      if (!DB.featureData.screenshotRequests || typeof DB.featureData.screenshotRequests !== "object") {
+        DB.featureData.screenshotRequests = {};
       }
 
       const reReqKey = `REREQ__${normProp}__${normFlat}__${cleanRenterId || normAadh || "r"}__${cleanMonth}__${cleanCat}`;
@@ -33589,8 +33756,8 @@
         requestedAt: getIstNowIsoTimestamp()
       };
 
-      DB.globalConfig.screenshotRequests[reReqKey] = reReqEntry;
-      saveLocalGlobalConfigMaster(DB.globalConfig);
+      DB.featureData.screenshotRequests[reReqKey] = reReqEntry;
+      saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       renderAdminScreenshotVerificationGrid();
       renderAllDashboardUI();
@@ -33615,7 +33782,7 @@
         renterId: cleanRenterId,
         aadhaar: normAadh,
         renterName: renterName || "",
-        screenshotRequests: DB.globalConfig.screenshotRequests
+        screenshotRequests: DB.featureData.screenshotRequests
       });
     }
 
@@ -33631,9 +33798,9 @@
       const cleanRenterId = String(renterId || "").trim();
       const monthLabel = typeof formatMonthLabel === "function" ? formatMonthLabel(cleanMonth) : cleanMonth;
 
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      if (!DB.globalConfig.screenshotRequests || typeof DB.globalConfig.screenshotRequests !== "object") {
-        DB.globalConfig.screenshotRequests = {};
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      if (!DB.featureData.screenshotRequests || typeof DB.featureData.screenshotRequests !== "object") {
+        DB.featureData.screenshotRequests = {};
       }
 
       const slotReqKey = `SLOTREQ__${normProp}__${normFlat}__${cleanRenterId || normAadh || "r"}__${cleanMonth}__${cleanCat}`;
@@ -33653,8 +33820,8 @@
         requestedAt: getIstNowIsoTimestamp()
       };
 
-      DB.globalConfig.screenshotRequests[slotReqKey] = slotReqEntry;
-      saveLocalGlobalConfigMaster(DB.globalConfig);
+      DB.featureData.screenshotRequests[slotReqKey] = slotReqEntry;
+      saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       renderAdminScreenshotVerificationGrid();
       renderAllDashboardUI();
@@ -33680,7 +33847,7 @@
         renterId: cleanRenterId,
         aadhaar: normAadh,
         renterName: renterName || "",
-        screenshotRequests: DB.globalConfig.screenshotRequests
+        screenshotRequests: DB.featureData.screenshotRequests
       });
     }
 
@@ -33730,22 +33897,22 @@
               return r;
             });
           }
-          if (freshRes.globalConfig && typeof freshRes.globalConfig === "object") {
-            if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-            DB.globalConfig = {
-              ...DB.globalConfig,
-              ...freshRes.globalConfig,
-              renterMonthlyPhotos: (freshRes.globalConfig.renterMonthlyPhotos && typeof freshRes.globalConfig.renterMonthlyPhotos === "object")
-                ? freshRes.globalConfig.renterMonthlyPhotos
-                : (DB.globalConfig.renterMonthlyPhotos || {}),
-              screenshotRequests: (freshRes.globalConfig.screenshotRequests && typeof freshRes.globalConfig.screenshotRequests === "object")
-                ? freshRes.globalConfig.screenshotRequests
-                : (DB.globalConfig.screenshotRequests || {}),
-              paymentProofs: Array.isArray(freshRes.globalConfig.paymentProofs)
-                ? freshRes.globalConfig.paymentProofs
-                : (DB.globalConfig.paymentProofs || [])
+          if (freshRes.featureData && typeof freshRes.featureData === "object") {
+            if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+            DB.featureData = {
+              ...DB.featureData,
+              ...freshRes.featureData,
+              renterMonthlyPhotos: (freshRes.featureData.renterMonthlyPhotos && typeof freshRes.featureData.renterMonthlyPhotos === "object")
+                ? freshRes.featureData.renterMonthlyPhotos
+                : (DB.featureData.renterMonthlyPhotos || {}),
+              screenshotRequests: (freshRes.featureData.screenshotRequests && typeof freshRes.featureData.screenshotRequests === "object")
+                ? freshRes.featureData.screenshotRequests
+                : (DB.featureData.screenshotRequests || {}),
+              paymentProofs: Array.isArray(freshRes.featureData.paymentProofs)
+                ? freshRes.featureData.paymentProofs
+                : (DB.featureData.paymentProofs || [])
             };
-            saveLocalGlobalConfigMaster(DB.globalConfig);
+            saveLocalFeatureDataMaster(DB.featureData);
           }
           saveDbSnapshotToCache();
         } else {
@@ -35518,22 +35685,22 @@
         if (typeof renderRegisteredUsersList === "function") renderRegisteredUsersList();
       }
       if (saveRes && Array.isArray(saveRes.paymentProofs)) {
-        if (!DB.globalConfig) DB.globalConfig = {};
-        DB.globalConfig.paymentProofs = saveRes.paymentProofs;
+        if (!DB.featureData) DB.featureData = {};
+        DB.featureData.paymentProofs = saveRes.paymentProofs;
         didServerSyncUpdate = true;
       }
       if (saveRes && saveRes.renterMonthlyPhotos && typeof saveRes.renterMonthlyPhotos === "object") {
-        if (!DB.globalConfig) DB.globalConfig = {};
-        DB.globalConfig.renterMonthlyPhotos = saveRes.renterMonthlyPhotos;
+        if (!DB.featureData) DB.featureData = {};
+        DB.featureData.renterMonthlyPhotos = saveRes.renterMonthlyPhotos;
         didServerSyncUpdate = true;
       }
       if (saveRes && saveRes.screenshotRequests && typeof saveRes.screenshotRequests === "object") {
-        if (!DB.globalConfig) DB.globalConfig = {};
-        DB.globalConfig.screenshotRequests = saveRes.screenshotRequests;
+        if (!DB.featureData) DB.featureData = {};
+        DB.featureData.screenshotRequests = saveRes.screenshotRequests;
         didServerSyncUpdate = true;
       }
       if (didServerSyncUpdate) {
-        if (typeof saveLocalGlobalConfigMaster === "function" && DB.globalConfig) saveLocalGlobalConfigMaster(DB.globalConfig);
+        if (typeof saveLocalFeatureDataMaster === "function" && DB.featureData) saveLocalFeatureDataMaster(DB.featureData);
         saveDbSnapshotToCache();
         renderAllDashboardUI();
         if (selectedFlat) populateHistoryLedger(selectedFlat.PropertyName, selectedFlat.FlatName);
@@ -37133,7 +37300,7 @@
           28,
           parseInt(
             document.getElementById("lateFeeDueDay")?.value ||
-              DB.globalConfig?.billEmailNotificationLog?.dueDay ||
+              DB.featureData?.billEmailNotificationLog?.dueDay ||
               "10",
             10
           ) || 10
@@ -37260,7 +37427,7 @@
         return;
       }
 
-      const serverEmailLog = DB.globalConfig?.billEmailNotificationLog || {};
+      const serverEmailLog = DB.featureData?.billEmailNotificationLog || {};
       const dueDayVal = Math.max(
         1,
         Math.min(
@@ -44065,22 +44232,22 @@
         if (typeof renderRegisteredUsersList === "function") renderRegisteredUsersList();
       }
       if (saveRes && Array.isArray(saveRes.paymentProofs)) {
-        if (!DB.globalConfig) DB.globalConfig = {};
-        DB.globalConfig.paymentProofs = saveRes.paymentProofs;
+        if (!DB.featureData) DB.featureData = {};
+        DB.featureData.paymentProofs = saveRes.paymentProofs;
         didServerSyncUpdate = true;
       }
       if (saveRes && saveRes.renterMonthlyPhotos && typeof saveRes.renterMonthlyPhotos === "object") {
-        if (!DB.globalConfig) DB.globalConfig = {};
-        DB.globalConfig.renterMonthlyPhotos = saveRes.renterMonthlyPhotos;
+        if (!DB.featureData) DB.featureData = {};
+        DB.featureData.renterMonthlyPhotos = saveRes.renterMonthlyPhotos;
         didServerSyncUpdate = true;
       }
       if (saveRes && saveRes.screenshotRequests && typeof saveRes.screenshotRequests === "object") {
-        if (!DB.globalConfig) DB.globalConfig = {};
-        DB.globalConfig.screenshotRequests = saveRes.screenshotRequests;
+        if (!DB.featureData) DB.featureData = {};
+        DB.featureData.screenshotRequests = saveRes.screenshotRequests;
         didServerSyncUpdate = true;
       }
       if (didServerSyncUpdate) {
-        if (typeof saveLocalGlobalConfigMaster === "function" && DB.globalConfig) saveLocalGlobalConfigMaster(DB.globalConfig);
+        if (typeof saveLocalFeatureDataMaster === "function" && DB.featureData) saveLocalFeatureDataMaster(DB.featureData);
         saveDbSnapshotToCache();
         renderAllDashboardUI();
         if (selectedFlat) populateHistoryLedger(selectedFlat.PropertyName, selectedFlat.FlatName);
@@ -46122,8 +46289,8 @@
 
     function getAdminContactSettings(targetProperty = "") {
       try {
-        const parsed = (DB && DB.globalConfig && DB.globalConfig.contactConfig && typeof DB.globalConfig.contactConfig === "object")
-          ? DB.globalConfig.contactConfig
+        const parsed = (DB && DB.featureData && DB.featureData.contactConfig && typeof DB.featureData.contactConfig === "object")
+          ? DB.featureData.contactConfig
           : null;
         if (parsed && typeof parsed === "object") {
           const byProp = (parsed.byProperty && typeof parsed.byProperty === "object") ? parsed.byProperty : {};
@@ -46281,8 +46448,8 @@
         byProperty,
         updatedAt: Date.now()
       };
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      DB.globalConfig.contactConfig = cfg;
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      DB.featureData.contactConfig = cfg;
       window.isContactSettingsDirty = false;
       window.contactSettingsLastSavedAt = Date.now();
 
@@ -46560,9 +46727,9 @@
       renderRenterMaintenanceModalBody(true);
       try {
         const freshSheet = await fetchGasSheetData(true, true);
-        if (freshSheet && freshSheet.globalConfig && Array.isArray(freshSheet.globalConfig.maintenanceTickets)) {
-          if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-          DB.globalConfig.maintenanceTickets = freshSheet.globalConfig.maintenanceTickets;
+        if (freshSheet && freshSheet.featureData && Array.isArray(freshSheet.featureData.maintenanceTickets)) {
+          if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+          DB.featureData.maintenanceTickets = freshSheet.featureData.maintenanceTickets;
         }
       } catch (e) {}
       renderRenterMaintenanceModalBody(false);
@@ -46574,16 +46741,16 @@
     let hasLoadedInitialPrivateChats = false;
 
     function getPrivateChatStore() {
-      if (DB && DB.globalConfig && DB.globalConfig.privateChats && typeof DB.globalConfig.privateChats === "object") {
-        return DB.globalConfig.privateChats;
+      if (DB && DB.featureData && DB.featureData.privateChats && typeof DB.featureData.privateChats === "object") {
+        return DB.featureData.privateChats;
       }
       return {};
     }
 
     function savePrivateChatStore(store, syncToServer = true) {
       const cleanStore = (store && typeof store === "object") ? store : {};
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      DB.globalConfig.privateChats = cleanStore;
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      DB.featureData.privateChats = cleanStore;
       notifyCrossTabSync("chats", cleanStore);
       if (syncToServer && activeUser) {
         sendFirebaseAction({
@@ -46790,8 +46957,8 @@
       });
 
       if (changed || forceImmediateUI) {
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        DB.globalConfig.privateChats = localStore;
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        DB.featureData.privateChats = localStore;
         if (w && w.style.display === "flex") {
           const dirView = document.getElementById("chatDirectoryView");
           if (dirView && dirView.style.display !== "none") {
@@ -47482,7 +47649,7 @@
 
     // --- A2: PAYMENT PROOF UPLOAD & ADMIN VERIFICATION WORKFLOW ---
     function getStoredPaymentProofs() {
-      if (Array.isArray(DB.globalConfig?.paymentProofs)) return DB.globalConfig.paymentProofs;
+      if (Array.isArray(DB.featureData?.paymentProofs)) return DB.featureData.paymentProofs;
       return [];
     }
 
@@ -47565,8 +47732,8 @@
           username: finalUser
         };
       });
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      DB.globalConfig.paymentProofs = clean;
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      DB.featureData.paymentProofs = clean;
       saveDbSnapshotToCache();
       return sendFirebaseAction({ action: "savePaymentProofs", paymentProofs: clean }).catch(() => ({ status: "network_offline" }));
     }
@@ -47767,8 +47934,8 @@
         const nextList = [newProof, ...prevList];
         const saveRes = await saveStoredPaymentProofs(nextList);
         if (saveRes && saveRes.status === "error" && saveRes.duplicateUtr) {
-          if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-          DB.globalConfig.paymentProofs = prevList;
+          if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+          DB.featureData.paymentProofs = prevList;
           saveDbSnapshotToCache();
           return triggerSideToast("Duplicate UTR Not Allowed", saveRes.message || `UTR ${utr} has already been submitted. Each UTR number can only be submitted once.`, false);
         }
@@ -48098,10 +48265,10 @@
         const proofRenterId = String(proof.renterId || "").trim();
 
         // Also remove matching payment screenshot from renterMonthlyPhotos & Renters.Photo2URL locally
-        if (DB.globalConfig && DB.globalConfig.renterMonthlyPhotos && typeof DB.globalConfig.renterMonthlyPhotos === "object") {
+        if (DB.featureData && DB.featureData.renterMonthlyPhotos && typeof DB.featureData.renterMonthlyPhotos === "object") {
           window.__deletedMonthlyPhotoSlots = window.__deletedMonthlyPhotoSlots || {};
-          Object.keys(DB.globalConfig.renterMonthlyPhotos).forEach(k => {
-            const slot = DB.globalConfig.renterMonthlyPhotos[k];
+          Object.keys(DB.featureData.renterMonthlyPhotos).forEach(k => {
+            const slot = DB.featureData.renterMonthlyPhotos[k];
             if (!slot || typeof slot !== "object") return;
             const sUrl = String(slot.imageUrl || slot.previewUrl || "").trim();
             const sFileId = String(slot.fileId || slot.driveFileId || extractDriveId(sUrl) || "").trim();
@@ -48113,7 +48280,7 @@
             if (sameFile || samePaymentSlot) {
               window.__deletedMonthlyPhotoSlots[k] = Date.now();
               if (window.__recentMonthlyPhotoUploads) delete window.__recentMonthlyPhotoUploads[k];
-              delete DB.globalConfig.renterMonthlyPhotos[k];
+              delete DB.featureData.renterMonthlyPhotos[k];
             }
           });
         }
@@ -48126,9 +48293,9 @@
         });
 
         const updatedList = getStoredPaymentProofs().filter(p => String(p.id || p.ProofID || "") !== String(proofId));
-        if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-        DB.globalConfig.paymentProofs = updatedList;
-        saveLocalGlobalConfigMaster(DB.globalConfig);
+        if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+        DB.featureData.paymentProofs = updatedList;
+        saveLocalFeatureDataMaster(DB.featureData);
         saveDbSnapshotToCache();
 
         renderAdminPaymentProofQueue();
@@ -48153,12 +48320,12 @@
           updatedPaymentProofs: updatedList
         }).then(res => {
           if (res && typeof res === "object") {
-            if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-            if (Array.isArray(res.paymentProofs)) DB.globalConfig.paymentProofs = res.paymentProofs;
+            if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+            if (Array.isArray(res.paymentProofs)) DB.featureData.paymentProofs = res.paymentProofs;
             if (res.renterMonthlyPhotos && typeof res.renterMonthlyPhotos === "object") {
-              DB.globalConfig.renterMonthlyPhotos = { ...res.renterMonthlyPhotos };
+              DB.featureData.renterMonthlyPhotos = { ...res.renterMonthlyPhotos };
             }
-            saveLocalGlobalConfigMaster(DB.globalConfig);
+            saveLocalFeatureDataMaster(DB.featureData);
             saveDbSnapshotToCache();
             renderAdminPaymentProofQueue();
             if (typeof renderAdminScreenshotVerificationGrid === "function") renderAdminScreenshotVerificationGrid();
@@ -48450,7 +48617,7 @@
         rawFlatCl.geysers !== undefined || rawFlatCl.keys !== undefined ||
         Boolean(rawFlatCl.meter) || Boolean(rawFlatCl.paint) || Boolean(rawFlatCl.notes)
       );
-      const cfgCl = DB.globalConfig?.flatChecklists?.[storageKey] || null;
+      const cfgCl = DB.featureData?.flatChecklists?.[storageKey] || null;
       const d = (hasSavedFlatCl ? rawFlatCl : null) || cfgCl || { fans: 0, bulbs: 0, geysers: 0, keys: 0, meter: "", paint: "", notes: "" };
       if (document.getElementById("invFansCount")) document.getElementById("invFansCount").value = d.fans ?? 0;
       if (document.getElementById("invBulbsCount")) document.getElementById("invBulbsCount").value = d.bulbs ?? 0;
@@ -48484,11 +48651,11 @@
         updatedAt: getIstNowIsoTimestamp()
       };
       selectedFlat.ApplianceChecklist = checklist;
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      if (!DB.globalConfig.flatChecklists || typeof DB.globalConfig.flatChecklists !== "object") DB.globalConfig.flatChecklists = {};
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      if (!DB.featureData.flatChecklists || typeof DB.featureData.flatChecklists !== "object") DB.featureData.flatChecklists = {};
       const clKey = getFlatChecklistStorageKey(selectedFlat.PropertyName, selectedFlat.FlatName);
-      DB.globalConfig.flatChecklists[clKey] = checklist;
-      if (typeof saveLocalGlobalConfigMaster === "function") saveLocalGlobalConfigMaster(DB.globalConfig);
+      DB.featureData.flatChecklists[clKey] = checklist;
+      if (typeof saveLocalFeatureDataMaster === "function") saveLocalFeatureDataMaster(DB.featureData);
       saveDbSnapshotToCache();
       const saveRes = await sendFirebaseAction({
         action: "saveFlatChecklist",
@@ -48751,15 +48918,15 @@
     // --- GROUP G1: MAINTENANCE COMPLAINT / TICKET SYSTEM (DIRECT GOOGLE APPS SCRIPT, ZERO CACHE) ---
     function getStoredMaintenanceTickets() {
       try { localStorage.removeItem("portal_maintenance_tickets_v1"); } catch (e) {}
-      if (Array.isArray(DB.globalConfig?.maintenanceTickets)) return DB.globalConfig.maintenanceTickets;
+      if (Array.isArray(DB.featureData?.maintenanceTickets)) return DB.featureData.maintenanceTickets;
       return [];
     }
 
     async function saveStoredMaintenanceTickets(list) {
       const clean = Array.isArray(list) ? list : [];
       try { localStorage.removeItem("portal_maintenance_tickets_v1"); } catch (e) {}
-      if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-      DB.globalConfig.maintenanceTickets = clean;
+      if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+      DB.featureData.maintenanceTickets = clean;
       saveDbSnapshotToCache();
       await sendFirebaseAction({ action: "saveMaintenanceTickets", maintenanceTickets: clean }).catch(() => {});
     }
@@ -48791,9 +48958,9 @@
 
       try {
         const freshSheet = await fetchGasSheetData(true, true);
-        if (freshSheet && freshSheet.globalConfig && Array.isArray(freshSheet.globalConfig.maintenanceTickets)) {
-          if (!DB.globalConfig || typeof DB.globalConfig !== "object") DB.globalConfig = {};
-          DB.globalConfig.maintenanceTickets = freshSheet.globalConfig.maintenanceTickets;
+        if (freshSheet && freshSheet.featureData && Array.isArray(freshSheet.featureData.maintenanceTickets)) {
+          if (!DB.featureData || typeof DB.featureData !== "object") DB.featureData = {};
+          DB.featureData.maintenanceTickets = freshSheet.featureData.maintenanceTickets;
         }
       } catch (e) {}
 
