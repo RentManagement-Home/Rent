@@ -18185,9 +18185,9 @@
 
     async function portalLogin(username, password, sessionToken) {
       const cleanUser = String(username || "").trim();
-      const cleanPass = String(password || "").trim();
+      const rawPass = (password !== undefined && password !== null) ? String(password) : "";
       const cleanUKey = cleanUser.toLowerCase();
-      if (!cleanUser || !cleanPass) {
+      if (!cleanUser || !rawPass.trim()) {
         return { status: "error", message: "Username and password are required." };
       }
 
@@ -18199,7 +18199,7 @@
       const loginPayloadObj = {
         action: "loginUser",
         username: cleanUser,
-        password: cleanPass,
+        password: rawPass,
         sessionToken: sessionToken,
         deviceId: getOrCreatePortalDeviceId(),
         loginTime: formatDateOnly(new Date()),
@@ -18294,6 +18294,13 @@
             message: "This username does not exist."
           };
         }
+        if (gasRes.status === "error" && gasRes.attempts === undefined && gasRes.attemptsLeft === undefined && gasRes.attemptsRemaining === undefined) {
+          return {
+            status: "server_error",
+            serverError: true,
+            message: gasRes.message || "Authentication server returned an error. Please try again."
+          };
+        }
         return {
           status: gasRes.status === "attempt_counted" ? "attempt_counted" : "wrong_password",
           userExists: true,
@@ -18332,7 +18339,7 @@
         AssignedProperty: String(gasRes.assignedProperty ?? (gasRes.user && gasRes.user.AssignedProperty) ?? "").trim(),
         AssignedFlat: String(gasRes.assignedFlat ?? (gasRes.user && gasRes.user.AssignedFlat) ?? "").trim(),
         AssignedAadhaar: String(gasRes.assignedAadhaar ?? (gasRes.user && gasRes.user.AssignedAadhaar) ?? "").trim(),
-        ManagerPermissions: gasRes.managerPermissions || (gasRes.user && gasRes.user.ManagerPermissions) || "[]",
+        ManagerPermissions: gasRes.managerPermissions || (gasRes.user && gasRes.user.ManagerPermissions) || [],
         Theme: String(gasRes.theme ?? (gasRes.user && gasRes.user.Theme) ?? "system").trim() || "system",
         ActiveSessionToken: confirmedSessionToken
       });
@@ -18585,7 +18592,6 @@
             const managerPerms = Array.isArray(data.managerPermissions) ? data.managerPermissions : [];
             const userDoc = {
               Username: uName,
-              Password: String(data.newPassword || "").trim(),
               FullName: String(data.fullName || uName).trim(),
               Email: cleanCreateEmail,
               Role: roleVal,
@@ -18604,7 +18610,12 @@
               ActiveSessionToken: ""
             };
             const nextUsersPreview = usersList.concat([userDoc]);
-            const gasCreateRes = await sendGasSheetAction({ ...data, userDoc: userDoc, users: nextUsersPreview });
+            const gasCreateRes = await sendGasSheetAction({
+              ...data,
+              newPassword: String(data.newPassword || "").trim(),
+              userDoc: userDoc,
+              users: nextUsersPreview
+            });
             if (gasCreateRes && (gasCreateRes.status === "error" || gasCreateRes.status === "duplicate")) {
               return gasCreateRes;
             }
@@ -18675,9 +18686,11 @@
               ManagerPermissions: roleVal === "Manager" ? managerPerms : [],
               UpdatedAt: getIstNowIsoTimestamp()
             };
-            if (data.newPassword !== undefined && String(data.newPassword).trim() !== "") {
-              updateFields.Password = String(data.newPassword).trim();
-            }
+            delete updateFields.Password;
+            delete updateFields.password;
+            const cleanIncomingNewPassword = (data.newPassword !== undefined && String(data.newPassword).trim() !== "")
+              ? String(data.newPassword).trim()
+              : "";
             if (nextStatus.toLowerCase() === "blocked") {
               updateFields.ActiveSessionToken = "";
             } else {
@@ -18701,7 +18714,13 @@
               usersList.push(updateFields);
             }
             saveLocalUsersMaster(usersList);
-            const updUserRes = await sendGasSheetAction({ ...data, updatedUser: updateFields, users: usersList });
+            const updPayload = { ...data, updatedUser: updateFields, users: usersList };
+            if (cleanIncomingNewPassword) {
+              updPayload.newPassword = cleanIncomingNewPassword;
+            } else {
+              delete updPayload.newPassword;
+            }
+            const updUserRes = await sendGasSheetAction(updPayload);
             return finalizeGasSyncResponse(updUserRes, "User details updated in Google Sheet.", { newUsername: newUsernameClean });
           }
 
@@ -28968,7 +28987,7 @@
       const pass = passEl?.value || "";
       const btn = document.getElementById("loginBtn");
 
-      if (!user || !pass) {
+      if (!user || !pass.trim()) {
         triggerSideToast("Missing Credentials", "Please enter both Username and Password.", false);
         return;
       }
@@ -29129,6 +29148,15 @@
           triggerSideToast(
             "Connection Error",
             (res && res.message) ? res.message : "Server response timed out. Please try clicking Log In again.",
+            false
+          );
+          return;
+        }
+
+        if (res.serverError || res.status === "server_error") {
+          triggerSideToast(
+            "Login Error",
+            res.message || "Authentication server returned an error. Please try again.",
             false
           );
           return;
