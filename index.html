@@ -13099,45 +13099,48 @@
     <div class="modal-window mw-1080 modal-w-96">
       <button class="modal-close-btn" onclick="closeModal('khetModal')"><i class="fa-solid fa-xmark"></i></button>
       <div id="sharedKhetWorkspace">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-right:36px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1.5px solid var(--glass-border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-right:36px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1.5px solid var(--glass-border);">
         <div>
-          <h3 style="display:flex; align-items:center; gap:8px; margin:0; font-size:1.15rem; color:var(--text-main);">
-            <i class="fa-solid fa-seedling" style="color:var(--accent-green);"></i> Khet (Farmland) Registry, Batai Crop Ledger, Mutation &amp; Document Vault
+          <h3 style="display:flex; align-items:center; gap:8px; margin:0; font-size:1.12rem; color:var(--text-main);">
+            <i class="fa-solid fa-seedling" style="color:var(--accent-green);"></i> Land Records (Khiyat / Khet), Partners &amp; Allotment Ledger
           </h3>
+          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
+            Enter each plot once &bull; Save farming partners once &bull; Allot one or multiple plots per partner with automatic total-land calculations
+          </div>
+        </div>
+        <div class="admin-only" style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+          <button type="button" id="btnKhetTogglePlotForm" class="btn-ledger-action" style="padding:6px 12px; font-size:0.75rem; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:#10b981; font-weight:800;" onclick="toggleKhetFormPanel('plot')">
+            <i class="fa-solid fa-plus"></i> Add Land / Plot
+          </button>
+          <button type="button" id="btnKhetTogglePartnersPanel" class="btn-ledger-action" style="padding:6px 12px; font-size:0.75rem; background:rgba(245,158,11,0.16); color:#f59e0b; border-color:rgba(245,158,11,0.5); font-weight:800;" onclick="toggleKhetFormPanel('partners')">
+            <i class="fa-solid fa-users"></i> Partners (<span id="khetPartnersBtnCount">0</span>)
+          </button>
+          <button type="button" id="btnKhetToggleAllotPanel" class="btn-ledger-action" style="padding:6px 12px; font-size:0.75rem; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; border-color:#0284c7; font-weight:800;" onclick="toggleKhetFormPanel('allot')">
+            <i class="fa-solid fa-handshake"></i> Allot Land to Partner
+          </button>
         </div>
       </div>
 
-      <!-- Feature D2: Land Mutation (Dakhil-Kharij) & Malguzari Overdue Reminder Banner -->
+      <!-- Land Mutation (Dakhil-Kharij) & Malguzari Overdue Reminder Banner -->
       <div id="khetMalguzariAlertBanner" style="display:none; margin-bottom:12px; padding:11px 14px; border-radius:12px; background:linear-gradient(135deg, rgba(245,158,11,0.16), rgba(239,68,68,0.12)); border:1.5px solid rgba(245,158,11,0.45);"></div>
 
-      <!-- 2 Top-Level Tabs for Khet Module -->
-      <div class="module-top-tabs-nav">
-        <button type="button" id="btnKhetTabCalc" class="module-nav-tab active" onclick="switchKhetSectionTab('calc')">
-          <i class="fa-solid fa-calculator" style="color:#10b981;"></i> 1. Calculate &amp; Add Khet Record
-        </button>
-        <button type="button" id="btnKhetTabHistory" class="module-nav-tab" onclick="switchKhetSectionTab('history')">
-          <i class="fa-solid fa-clock-rotate-left" style="color:#0284c7;"></i> 2. Khet, Batai &amp; Document Vault (<span id="khetRecordsBadgeCount">0</span>)
-        </button>
-      </div>
-
-      <!-- TAB 1: CALCULATE & ADD KHET RECORD -->
-      <div id="khetTabCalcContent" style="display:block;">
-        <div class="calc-grid-card admin-only" style="margin-bottom: 14px; border-left: 5px solid #10b981; background: var(--bg-input);">
+      <!-- COLLAPSIBLE PANEL 1 (HIDDEN INITIALLY): ADD / EDIT MASTER LAND PLOT (ONE-TIME ENTRY) -->
+      <div id="khetPanelPlotForm" class="admin-only" style="display:none; margin-bottom:14px;">
+        <div class="calc-grid-card" style="margin-bottom:0; border-left:5px solid #10b981; background:var(--bg-input);">
           <div class="calc-grid-title" style="margin-bottom:10px;">
-            <span id="khetFormTitle" style="color:#10b981; font-weight:800;"><i class="fa-solid fa-wheat-awn"></i> Add Complete Khet, Batai Crop, Mutation &amp; Document Vault Record</span>
-            <button type="button" id="btnCancelKhetEdit" class="btn-ledger-action" style="display:none; padding:4px 10px; font-size:0.72rem;" onclick="cancelKhetEdit()">
-              <i class="fa-solid fa-xmark"></i> Cancel Edit
+            <span id="khetFormTitle" style="color:#10b981; font-weight:800;"><i class="fa-solid fa-map-location-dot"></i> Add Master Land / Plot Record (One-Time Entry)</span>
+            <button type="button" id="btnCancelKhetEdit" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem;" onclick="closeKhetFormPanel()">
+              <i class="fa-solid fa-xmark"></i> Close Form
             </button>
           </div>
 
-          <!-- Section 1: Land Registry, Survey & Rate Per Katha Details -->
           <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
             <div style="font-size:0.74rem; font-weight:800; color:#10b981; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">
-              <i class="fa-solid fa-file-contract"></i> 1. Khet Land Registry, Survey Area &amp; Rate Details
+              <i class="fa-solid fa-file-contract"></i> 1. Plot Identity, Original Owner, Area &amp; Standard Rate
             </div>
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap:10px;">
               <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-file-signature" style="color:#10b981;"></i> Registered Name (Deed Owner) <span class="req-star">*</span></label>
+                <label><i class="fa-solid fa-file-signature" style="color:#10b981;"></i> Original Land Owner (Registered Name) <span class="req-star">*</span></label>
                 <input type="text" id="khetRegisteredName" class="form-control" placeholder="Owner name on land registry">
               </div>
               <div class="form-group" style="margin-bottom:0;">
@@ -13171,112 +13174,17 @@
                 <input type="number" step="0.01" id="khetRatePerKatha" class="form-control" placeholder="e.g. 25000" oninput="runKhetLiveValuationMath()">
               </div>
               <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-sack-dollar" style="color:#10b981;"></i> Total Land Value (Katha × Rate)</label>
+                <label><i class="fa-solid fa-sack-dollar" style="color:#10b981;"></i> Plot Total Value (Katha × Rate)</label>
                 <input type="number" step="0.01" id="khetTotalLandValue" class="form-control" placeholder="Auto-calculated or custom" oninput="runKhetLiveValuationMath(true)">
               </div>
             </div>
           </div>
 
-          <!-- Section 2: Farming Partner (Cultivator) Profile -->
-          <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-              <div style="font-size:0.74rem; font-weight:800; color:#d97706; text-transform:uppercase; letter-spacing:0.4px;">
-                <i class="fa-solid fa-user-check"></i> 2. Partner Details (Who Will Farm on That Land — Complete KYC)
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:0.7rem; color:var(--text-muted);">Auto-fill saved partner:</span>
-                <select id="khetQuickPartnerSelect" class="form-control" style="width:auto; min-width:165px; padding:3px 8px; font-size:0.72rem;" onchange="applyExistingPartnerQuickFill(this.value)">
-                  <option value="">-- Select Existing Partner --</option>
-                </select>
-              </div>
-            </div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-user-tie" style="color:#d97706;"></i> Partner Name (Farmer) <span class="req-star">*</span></label>
-                <input type="text" id="khetPartnerName" class="form-control" placeholder="Enter partner / farmer full name">
-                <input type="hidden" id="khetHolderName">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-id-card" style="color:#0284c7;"></i> Partner Aadhaar No.</label>
-                <input type="text" id="khetPartnerAadhaar" class="form-control" maxlength="14" placeholder="XXXX-XXXX-XXXX" oninput="this.value = formatAadhaarWithHyphens(this.value)">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-phone" style="color:#10b981;"></i> Partner Mobile No.</label>
-                <input type="tel" id="khetPartnerMobile" class="form-control" maxlength="15" placeholder="10-digit Mobile Number">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-house-user" style="color:#7c3aed;"></i> Partner Complete Address</label>
-                <input type="text" id="khetPartnerAddress" class="form-control" placeholder="Village, Post, Police Station, District">
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 3: Paid Amount, Adjusted Amount & Settlement Details -->
-          <div style="background:rgba(14,165,233,0.06); border:1px solid rgba(14,165,233,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
-            <div style="font-size:0.74rem; font-weight:800; color:#0284c7; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">
-              <i class="fa-solid fa-hand-holding-dollar"></i> 3. Payment, Adjusted Amount &amp; Settlement Tracking
-            </div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap:10px;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-indian-rupee-sign" style="color:#10b981;"></i> Paid Amount (₹)</label>
-                <input type="number" step="0.01" id="khetAmountPaid" class="form-control" placeholder="e.g. 45000" oninput="runKhetLiveValuationMath(true)">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-sliders" style="color:#d97706;"></i> Adjusted Amount (₹)</label>
-                <input type="number" step="0.01" id="khetAdjustedAmount" class="form-control" placeholder="Seeds / Fertilizer / Advance Adj." oninput="runKhetLiveValuationMath(true)">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-scale-unbalanced" style="color:#7c3aed;"></i> Net Settled &amp; Balance Preview</label>
-                <div id="khetLiveSettlementPreview" style="padding:9px 11px; border-radius:10px; background:var(--bg-input); border:1px solid var(--glass-border); font-size:0.75rem; font-weight:800; color:var(--text-main);">
-                  Settled: ₹0 | Balance: ₹0
-                </div>
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-regular fa-calendar-days" style="color:#7c3aed;"></i> Payment / Entry Date</label>
-                <input type="date" id="khetPaymentDate" class="form-control">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label><i class="fa-solid fa-note-sticky" style="color:var(--text-muted);"></i> Notes / Adjustment Reason</label>
-                <input type="text" id="khetNotes" class="form-control" placeholder="Crop season, adjustment details, remarks">
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 4 (Features D1, D2, D3): Batai / Crop Revenue, Dakhil-Kharij & Malguzari Tax, and Document Vault Links -->
           <div style="background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
             <div style="font-size:0.74rem; font-weight:800; color:#a855f7; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">
-              <i class="fa-solid fa-tractor"></i> 4. Batai / Crop Revenue, Dakhil-Kharij &amp; Malguzari Tax + Document Vault
+              <i class="fa-solid fa-scale-balanced"></i> 2. Dakhil-Kharij (Mutation), Malguzari Tax &amp; Document Vault
             </div>
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:10px;">
-              <div class="form-group" style="margin-bottom:0;">
-                <label>Crop Season &amp; Name</label>
-                <select id="khetCropSeason" class="form-control">
-                  <option value="Kharif (Paddy / Dhan)">Kharif (Paddy / Dhan)</option>
-                  <option value="Rabi (Wheat / Gehu / Mustard)">Rabi (Wheat / Gehu / Mustard)</option>
-                  <option value="Zaid (Summer / Moong / Veg)">Zaid (Summer / Moong / Veg)</option>
-                  <option value="Annual Cash Crop (Sugarcane / Maize)">Annual Cash Crop (Maize / Sugarcane)</option>
-                </select>
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label>Batai / Lease Share Mode</label>
-                <select id="khetBataiType" class="form-control" onchange="runKhetCropProfitMath()">
-                  <option value="50-50 Batai (Half Share)">50-50 Batai (Half Share)</option>
-                  <option value="Fixed Annual Lease (Theka)">Fixed Annual Lease (Theka)</option>
-                  <option value="Self Cultivation (100% Owner)">Self Cultivation (100% Owner)</option>
-                </select>
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label>Gross Harvest / Lease Value (₹)</label>
-                <input type="number" step="0.01" id="khetHarvestGross" class="form-control" placeholder="e.g. 60000" oninput="runKhetCropProfitMath()">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label>Seed / Fertilizer / Irrigation Cost (₹)</label>
-                <input type="number" step="0.01" id="khetInputCost" class="form-control" placeholder="e.g. 12000" oninput="runKhetCropProfitMath()">
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label>Owner Net Crop Profit (₹)</label>
-                <input type="number" step="0.01" id="khetNetCropProfit" class="form-control" readonly placeholder="Auto-calculated">
-              </div>
               <div class="form-group" style="margin-bottom:0;">
                 <label>Dakhil-Kharij (Mutation) Status</label>
                 <select id="khetMutationStatus" class="form-control">
@@ -13293,9 +13201,11 @@
                 <label>Last Paid Malguzari Rasid Year</label>
                 <input type="number" id="khetMalguzariYear" class="form-control" placeholder="e.g. 2026">
               </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Plot Notes / Boundary Remarks</label>
+                <input type="text" id="khetNotes" class="form-control" placeholder="Plot landmarks, boundary or registry notes">
+              </div>
             </div>
-
-            <!-- Feature D3: Document Vault Links -->
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; padding-top:8px; border-top:1px dashed var(--glass-border);">
               <div class="form-group" style="margin-bottom:0;">
                 <label><i class="fa-solid fa-file-pdf" style="color:#ef4444;"></i> Kewala / Sale Deed Doc Link</label>
@@ -13316,38 +13226,278 @@
             </div>
           </div>
 
-          <button type="button" id="btnSubmitKhetRecord" class="btn-primary" style="background:linear-gradient(135deg, #10b981 0%, #059669 100%);" onclick="addKhetRecord()">
-            <i class="fa-solid fa-check"></i> <span id="btnSubmitKhetRecordText">Save Complete Khet &amp; Partner Record to Google Sheet</span>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:0.72rem; color:var(--text-muted);">
+              <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i> Save plot once here — allot it to any farming partner anytime using <strong>Allot Land to Partner</strong>.
+            </span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-ledger-action" style="padding:8px 14px;" onclick="closeKhetFormPanel()">Cancel</button>
+              <button type="button" id="btnSubmitKhetRecord" class="btn-primary" style="width:auto; padding:9px 18px; background:linear-gradient(135deg, #10b981 0%, #059669 100%);" onclick="addKhetRecord()">
+                <i class="fa-solid fa-check"></i> <span id="btnSubmitKhetRecordText">Save Land Plot to Registry</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLLAPSIBLE PANEL 2 (HIDDEN INITIALLY): FARMING PARTNERS MASTER REGISTRY -->
+      <div id="khetPanelPartners" class="admin-only" style="display:none; margin-bottom:14px;">
+        <div class="calc-grid-card" style="margin-bottom:0; border-left:5px solid #f59e0b; background:var(--bg-input);">
+          <div class="calc-grid-title" style="margin-bottom:10px;">
+            <span id="khetPartnerFormTitle" style="color:#f59e0b; font-weight:800;"><i class="fa-solid fa-users"></i> Manage Farming Partners (Save Once, Allot Any Number of Plots)</span>
+            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem;" onclick="closeKhetFormPanel()">
+              <i class="fa-solid fa-xmark"></i> Close
+            </button>
+          </div>
+          <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:10px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label><i class="fa-solid fa-user-tie" style="color:#f59e0b;"></i> Partner Name (Farmer) <span class="req-star">*</span></label>
+                <input type="text" id="khetMasterPartnerName" class="form-control" placeholder="Full name of farming partner">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label><i class="fa-solid fa-id-card" style="color:#0284c7;"></i> Aadhaar Number</label>
+                <input type="text" id="khetMasterPartnerAadhaar" class="form-control" maxlength="14" placeholder="XXXX-XXXX-XXXX" oninput="this.value = formatAadhaarWithHyphens(this.value)">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label><i class="fa-solid fa-phone" style="color:#10b981;"></i> Mobile Number</label>
+                <input type="tel" id="khetMasterPartnerMobile" class="form-control" maxlength="15" placeholder="10-digit Mobile">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label><i class="fa-solid fa-house-user" style="color:#7c3aed;"></i> Complete Address</label>
+                <input type="text" id="khetMasterPartnerAddress" class="form-control" placeholder="Village, Post, PS, District">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label><i class="fa-solid fa-note-sticky" style="color:var(--text-muted);"></i> Notes (Optional)</label>
+                <input type="text" id="khetMasterPartnerNotes" class="form-control" placeholder="Remarks / reference">
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:flex-end;">
+              <button type="button" id="btnCancelKhetPartnerEdit" class="btn-ledger-action" style="display:none; padding:7px 12px;" onclick="resetKhetPartnerForm()">Cancel Edit</button>
+              <button type="button" class="btn-primary" style="width:auto; padding:8px 16px; background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="saveKhetMasterPartner()">
+                <i class="fa-solid fa-user-plus"></i> <span id="btnSaveKhetPartnerText">Save Farming Partner</span>
+              </button>
+            </div>
+          </div>
+          <div id="khetMasterPartnersList" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:8px;"></div>
+        </div>
+      </div>
+
+      <!-- COLLAPSIBLE PANEL 3 (HIDDEN INITIALLY): ALLOT ONE OR MORE ENTERED PLOTS TO PARTNER -->
+      <div id="khetPanelAllot" class="admin-only" style="display:none; margin-bottom:14px;">
+        <div class="calc-grid-card" style="margin-bottom:0; border-left:5px solid #0284c7; background:var(--bg-input);">
+          <div class="calc-grid-title" style="margin-bottom:10px;">
+            <span style="color:#0284c7; font-weight:800;"><i class="fa-solid fa-handshake"></i> Allot Land Plots to Farming Partner (Multi-Plot Selection &amp; Total-Land Calculation)</span>
+            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem;" onclick="closeKhetFormPanel()">
+              <i class="fa-solid fa-xmark"></i> Close
+            </button>
+          </div>
+
+          <!-- Step 1: Select Partner -->
+          <div style="background:rgba(14,165,233,0.06); border:1px solid rgba(14,165,233,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <span style="font-size:0.74rem; font-weight:800; color:#0284c7; text-transform:uppercase;"><i class="fa-solid fa-1"></i> Select Farming Partner</span>
+              <button type="button" class="btn-ledger-action" style="padding:3px 9px; font-size:0.7rem; color:#f59e0b;" onclick="toggleKhetFormPanel('partners')">
+                <i class="fa-solid fa-user-plus"></i> + Add New Partner
+              </button>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; align-items:end;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Choose Partner <span class="req-star">*</span></label>
+                <select id="khetAllotPartnerSelect" class="form-control" onchange="onKhetAllotPartnerChange()">
+                  <option value="">-- Select Farming Partner --</option>
+                </select>
+              </div>
+              <div id="khetAllotPartnerKycPreview" style="padding:8px 12px; border-radius:10px; background:var(--bg-input); border:1px solid var(--glass-border); font-size:0.74rem; color:var(--text-muted);">
+                Select a partner to view KYC and pre-select their currently allotted plots.
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Select Plots from Master Land Registry -->
+          <div style="background:rgba(16,185,129,0.05); border:1px solid rgba(16,185,129,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <span style="font-size:0.74rem; font-weight:800; color:#10b981; text-transform:uppercase;"><i class="fa-solid fa-2"></i> Select One or More Entered Plots to Allot</span>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <input type="text" id="khetAllotPlotSearch" class="form-control" style="width:190px; padding:4px 8px; font-size:0.74rem;" placeholder="Filter plots..." oninput="renderKhetAllotPlotsChecklist()">
+                <select id="khetAllotPlotFilter" class="form-control" style="width:auto; padding:4px 8px; font-size:0.74rem;" onchange="renderKhetAllotPlotsChecklist()">
+                  <option value="ALL">All Plots</option>
+                  <option value="AVAILABLE_OR_THIS">Available + This Partner's</option>
+                  <option value="AVAILABLE">Available Only</option>
+                  <option value="THIS_PARTNER">This Partner's Current</option>
+                </select>
+              </div>
+            </div>
+            <div id="khetAllotPlotsChecklist" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap:8px; max-height:240px; overflow-y:auto; padding-right:4px;"></div>
+          </div>
+
+          <!-- Step 3: Live Total-Land Valuation & Settlement -->
+          <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.35); border-radius:12px; padding:12px; margin-bottom:10px;">
+            <div style="font-size:0.74rem; font-weight:800; color:#d97706; text-transform:uppercase; margin-bottom:8px;">
+              <i class="fa-solid fa-3"></i> Live Calculation From TOTAL Allotted Land
+            </div>
+            <div id="khetAllotLiveSummaryStrip" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap:8px; margin-bottom:10px;"></div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Rate Mode</label>
+                <select id="khetAllotRateMode" class="form-control" onchange="onKhetAllotRateModeChange()">
+                  <option value="PLOT_SAVED">Use Each Plot's Saved Rate</option>
+                  <option value="UNIFIED">Apply Common Rate/Katha to All Selected</option>
+                </select>
+              </div>
+              <div class="form-group" id="khetAllotUnifiedRateGroup" style="margin-bottom:0; display:none;">
+                <label>Common Rate per Katha (₹)</label>
+                <input type="number" step="0.01" id="khetAllotUnifiedRate" class="form-control" placeholder="e.g. 25000" oninput="recalcKhetAllotLiveMath()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Total Paid by Partner (₹)</label>
+                <input type="number" step="0.01" id="khetAllotTotalPaid" class="form-control" placeholder="Total paid across all plots" oninput="recalcKhetAllotLiveMath()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Total Adjusted Amount (₹)</label>
+                <input type="number" step="0.01" id="khetAllotTotalAdjusted" class="form-control" placeholder="Seeds / fertilizer / advance" oninput="recalcKhetAllotLiveMath()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Payment / Allotment Date</label>
+                <input type="date" id="khetAllotPaymentDate" class="form-control">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Crop Season</label>
+                <select id="khetAllotCropSeason" class="form-control">
+                  <option value="Kharif (Paddy / Dhan)">Kharif (Paddy / Dhan)</option>
+                  <option value="Rabi (Wheat / Gehu / Mustard)">Rabi (Wheat / Gehu / Mustard)</option>
+                  <option value="Zaid (Summer / Moong / Veg)">Zaid (Summer / Moong / Veg)</option>
+                  <option value="Annual Cash Crop (Sugarcane / Maize)">Annual Cash Crop (Maize / Sugarcane)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Batai / Lease Mode</label>
+                <select id="khetAllotBataiType" class="form-control" onchange="recalcKhetAllotCropProfit()">
+                  <option value="50-50 Batai (Half Share)">50-50 Batai (Half Share)</option>
+                  <option value="Fixed Annual Lease (Theka)">Fixed Annual Lease (Theka)</option>
+                  <option value="Self Cultivation (100% Owner)">Self Cultivation (100% Owner)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Combined Harvest Gross (₹)</label>
+                <input type="number" step="0.01" id="khetAllotHarvestGross" class="form-control" placeholder="0" oninput="recalcKhetAllotCropProfit()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Combined Input Cost (₹)</label>
+                <input type="number" step="0.01" id="khetAllotInputCost" class="form-control" placeholder="0" oninput="recalcKhetAllotCropProfit()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Owner Net Crop Share (₹)</label>
+                <input type="number" step="0.01" id="khetAllotNetCropProfit" class="form-control" readonly placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom:0; grid-column: span 2;">
+                <label>Settlement / Allotment Notes</label>
+                <input type="text" id="khetAllotNotes" class="form-control" placeholder="Agreement remarks or adjustment details">
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn-ledger-action" style="padding:8px 14px;" onclick="closeKhetFormPanel()">Cancel</button>
+            <button type="button" class="btn-primary" style="width:auto; padding:9px 18px; background:linear-gradient(135deg,#0284c7,#2563eb);" onclick="submitKhetAllotment()">
+              <i class="fa-solid fa-check-double"></i> Save Land Allotment &amp; Total Calculations
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLLAPSIBLE PANEL 4 (HIDDEN INITIALLY): QUICK PARTNER TOTAL PAYMENT / SETTLEMENT -->
+      <div id="khetPanelSettle" class="admin-only" style="display:none; margin-bottom:14px;">
+        <div class="calc-grid-card" style="margin-bottom:0; border-left:5px solid #10b981; background:var(--bg-input);">
+          <div class="calc-grid-title" style="margin-bottom:8px;">
+            <span id="khetSettleTitle" style="color:#10b981; font-weight:800;"><i class="fa-solid fa-hand-holding-dollar"></i> Record Partner Total Settlement</span>
+            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem;" onclick="closeKhetFormPanel()">
+              <i class="fa-solid fa-xmark"></i> Close
+            </button>
+          </div>
+          <div id="khetSettleSummaryBox" style="margin-bottom:10px;"></div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px; margin-bottom:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Total Paid Amount (₹)</label>
+              <input type="number" step="0.01" id="khetSettleTotalPaid" class="form-control" oninput="recalcKhetSettlePreview()">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Add New Payment Today (+₹)</label>
+              <div style="display:flex; gap:5px;">
+                <input type="number" step="0.01" id="khetSettleAddPayment" class="form-control" placeholder="e.g. 15000">
+                <button type="button" class="btn-ledger-action" style="padding:0 10px; background:#10b981; color:#fff; border-color:#10b981;" onclick="applyKhetSettleIncrementalPayment()">+ Add</button>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Total Adjusted Amount (₹)</label>
+              <input type="number" step="0.01" id="khetSettleTotalAdj" class="form-control" oninput="recalcKhetSettlePreview()">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Payment Date</label>
+              <input type="date" id="khetSettleDate" class="form-control">
+            </div>
+            <div class="form-group" style="margin-bottom:0; grid-column: span 2;">
+              <label>Payment / Adjustment Remarks</label>
+              <input type="text" id="khetSettleNotes" class="form-control" placeholder="Cash/UPI ref or adjustment reason">
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div id="khetSettleLivePreview" style="font-size:0.78rem; font-weight:800;"></div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-ledger-action" style="padding:7px 12px; color:#10b981;" onclick="fillKhetSettleFullPaid()">
+                <i class="fa-solid fa-circle-check"></i> Mark Full Paid
+              </button>
+              <button type="button" class="btn-primary" style="width:auto; padding:8px 18px; background:linear-gradient(135deg,#10b981,#059669);" onclick="submitKhetPartnerSettlement()">
+                <i class="fa-solid fa-check"></i> Save Settlement
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXECUTIVE KPI SUMMARY STRIP (SHOWN IMMEDIATELY ON LOAD) -->
+      <div id="khetOverviewKpiStrip" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap:8px; margin-bottom:12px;"></div>
+
+      <!-- 4 ANALYTICAL VIEW TABS (SHOWN IMMEDIATELY ON LOAD) -->
+      <div class="module-top-tabs-nav" style="margin-bottom:10px;">
+        <button type="button" id="btnKhetViewPartners" class="module-nav-tab active" onclick="switchKhetGroupTab('partners')">
+          <i class="fa-solid fa-users" style="color:#f59e0b;"></i> Partner-Wise (<span id="khetTabCountPartners">0</span>)
+        </button>
+        <button type="button" id="btnKhetViewLands" class="module-nav-tab" onclick="switchKhetGroupTab('lands')">
+          <i class="fa-solid fa-map" style="color:#10b981;"></i> Land-Wise / All Plots (<span id="khetRecordsBadgeCount">0</span>)
+        </button>
+        <button type="button" id="btnKhetViewOwners" class="module-nav-tab" onclick="switchKhetGroupTab('owners')">
+          <i class="fa-solid fa-file-signature" style="color:#a855f7;"></i> Original Owner-Wise (<span id="khetTabCountOwners">0</span>)
+        </button>
+        <button type="button" id="btnKhetViewPayment" class="module-nav-tab" onclick="switchKhetGroupTab('payment')">
+          <i class="fa-solid fa-indian-rupee-sign" style="color:#0284c7;"></i> Paid / Not Paid-Wise
+        </button>
+      </div>
+
+      <!-- SEARCH, FILTER & LAYOUT CONTROLS BAR -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; background:var(--bg-input); padding:9px 12px; border-radius:12px; border:1px solid var(--glass-border);">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1;">
+          <input type="text" id="khetModalSearchInput" class="form-control" style="width:auto; min-width:220px; flex:1; max-width:340px; padding:5px 10px; font-size:0.78rem;" placeholder="Search Place, Khata, Keshra, Owner, Partner..." oninput="setKhetSearchQuery(this.value)">
+          <select id="khetModalPartnerFilter" class="form-control" style="width:auto; min-width:190px; padding:5px 10px; font-size:0.78rem;" onchange="setKhetPartnerFilter(this.value)">
+            <option value="ALL">All Partners &amp; Plots</option>
+          </select>
+        </div>
+        <div id="khetLandLayoutToggleWrap" style="display:none; align-items:center; gap:6px;">
+          <button type="button" id="btnKhetModalViewCards" class="btn-ledger-action" style="padding:5px 10px; font-size:0.72rem; background:#10b981; color:#fff;" onclick="setKhetViewMode('cards')">
+            <i class="fa-solid fa-grip"></i> Cards
+          </button>
+          <button type="button" id="btnKhetModalViewTable" class="btn-ledger-action" style="padding:5px 10px; font-size:0.72rem;" onclick="setKhetViewMode('table')">
+            <i class="fa-solid fa-table-list"></i> Master Table
           </button>
         </div>
       </div>
 
-      <!-- TAB 2: KHET & PARTNER HISTORY -->
-      <div id="khetTabHistoryContent" style="display:none;">
-        <!-- Modal Filter & View Bar -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; background:var(--bg-input); padding:10px 12px; border-radius:12px; border:1px solid var(--glass-border);">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1;">
-            <span style="font-size:0.75rem; font-weight:800; color:#10b981;"><i class="fa-solid fa-user-tag"></i> Filter by Partner:</span>
-            <select id="khetModalPartnerFilter" class="form-control" style="width:auto; min-width:200px; padding:5px 10px; font-size:0.78rem;" onchange="setKhetPartnerFilter(this.value)">
-              <option value="ALL">All Partners (Complete View)</option>
-            </select>
-            <input type="text" id="khetModalSearchInput" class="form-control" style="width:auto; min-width:190px; padding:5px 10px; font-size:0.78rem;" placeholder="Search Place, Khata, Keshra, Reg Name..." oninput="setKhetSearchQuery(this.value)">
-          </div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <button type="button" id="btnKhetModalViewCards" class="btn-ledger-action" style="padding:5px 10px; font-size:0.72rem; background:#10b981; color:#fff;" onclick="setKhetViewMode('cards')">
-              <i class="fa-solid fa-grip"></i> Detailed Cards
-            </button>
-            <button type="button" id="btnKhetModalViewTable" class="btn-ledger-action" style="padding:5px 10px; font-size:0.72rem;" onclick="setKhetViewMode('table')">
-              <i class="fa-solid fa-table-list"></i> All-in-One Master Table
-            </button>
-          </div>
-        </div>
+      <!-- SUB-CONTROLS FOR PAID / NOT PAID VIEW -->
+      <div id="khetPaymentViewControls" style="display:none; margin-bottom:10px;"></div>
 
-        <!-- Active Partner KYC Summary Banner inside Modal -->
-        <div id="khetModalPartnerBanner" style="display:none; margin-bottom:10px;"></div>
-
-        <div id="khetRecordsList" style="display:flex; flex-direction:column; gap:10px;"></div>
-      </div>
+      <!-- MAIN RECORDS & ANALYTICS CONTAINER -->
+      <div id="khetRecordsList" style="display:flex; flex-direction:column; gap:10px;"></div>
       </div>
     </div>
   </div>
@@ -17322,6 +17472,7 @@
               bills: DB.bills || [],
               fdRecords: DB.fdRecords || [],
               khetRecords: DB.khetRecords || [],
+              khetPartners: DB.khetPartners || [],
               kharchRecords: DB.kharchRecords || [],
               users: getKnownUsersList(),
               loginHistory: loadLocalLoginHistoryMaster(),
@@ -17409,6 +17560,7 @@
               bills: Array.isArray(json.bills) ? json.bills : [],
               fdRecords: Array.isArray(json.fdRecords) ? json.fdRecords : [],
               khetRecords: Array.isArray(json.khetRecords) ? json.khetRecords : [],
+              khetPartners: Array.isArray(json.khetPartners) ? json.khetPartners : [],
               kharchRecords: Array.isArray(json.kharchRecords) ? json.kharchRecords : [],
               users: Array.isArray(remoteUsers) ? remoteUsers : getKnownUsersList(),
               loginHistory: loadLocalLoginHistoryMaster(),
@@ -17431,6 +17583,7 @@
           bills: DB.bills || [],
           fdRecords: DB.fdRecords || [],
           khetRecords: DB.khetRecords || [],
+          khetPartners: DB.khetPartners || [],
           kharchRecords: DB.kharchRecords || [],
           users: getKnownUsersList(),
           loginHistory: loadLocalLoginHistoryMaster(),
@@ -17709,6 +17862,7 @@
       const bills = (Array.isArray(rawSheetData.bills) ? rawSheetData.bills : []).filter(Boolean);
       const fdRecords = (Array.isArray(rawSheetData.fdRecords) ? rawSheetData.fdRecords : []).filter(Boolean);
       const khetRecords = (Array.isArray(rawSheetData.khetRecords) ? rawSheetData.khetRecords : []).filter(Boolean);
+      const khetPartners = (Array.isArray(rawSheetData.khetPartners) ? rawSheetData.khetPartners : []).filter(Boolean);
       const kharchRecords = (Array.isArray(rawSheetData.kharchRecords) ? rawSheetData.kharchRecords : []).filter(Boolean);
 
       const propMap = {};
@@ -17829,7 +17983,7 @@
         }
       });
 
-      return { properties, flats, renters, bills, fdRecords, khetRecords, kharchRecords };
+      return { properties, flats, renters, bills, fdRecords, khetRecords, khetPartners, kharchRecords };
     }
 
     async function portalGetInitialData(loggedUsername, clientSessionToken) {
@@ -17859,6 +18013,7 @@
         bills: linked.bills,
         fdRecords: linked.fdRecords,
         khetRecords: linked.khetRecords,
+        khetPartners: linked.khetPartners,
         kharchRecords: linked.kharchRecords,
         users: usersList,
         loginHistory: loginHistory,
@@ -17934,6 +18089,7 @@
         bills: linked.bills,
         fdRecords: linked.fdRecords,
         khetRecords: linked.khetRecords,
+        khetPartners: linked.khetPartners,
         kharchRecords: linked.kharchRecords,
         users: loadLocalUsersMaster(),
         loginHistory: loginHistory,
@@ -18113,6 +18269,7 @@
           bills: Array.isArray(gasRes.bills) ? gasRes.bills : [],
           fdRecords: Array.isArray(gasRes.fdRecords) ? gasRes.fdRecords : [],
           khetRecords: Array.isArray(gasRes.khetRecords) ? gasRes.khetRecords : [],
+          khetPartners: Array.isArray(gasRes.khetPartners) ? gasRes.khetPartners : [],
           kharchRecords: Array.isArray(gasRes.kharchRecords) ? gasRes.kharchRecords : [],
           users: Array.isArray(gasRes.users) ? gasRes.users : [],
           loginHistory: Array.isArray(gasRes.loginHistory) ? gasRes.loginHistory : [],
@@ -18149,7 +18306,7 @@
 
       serverDbPayload = serverDbPayload || {
         properties: [], flats: [], renters: [], bills: [],
-        fdRecords: [], khetRecords: [], kharchRecords: [],
+        fdRecords: [], khetRecords: [], khetPartners: [], kharchRecords: [],
         users: [], loginHistory: [], globalConfig: {}
       };
 
@@ -18240,6 +18397,10 @@
       "deleteFdRecord",
       "saveKhetRecord",
       "deleteKhetRecord",
+      "saveKhetPartner",
+      "deleteKhetPartner",
+      "allotKhetPlots",
+      "saveKhetPartnerSettlement",
       "saveKharchRecord",
       "deleteKharchRecord",
       "syncAllData"
@@ -18911,6 +19072,7 @@
       loginHistory: [],
       fdRecords: [],
       khetRecords: [],
+      khetPartners: [],
       kharchRecords: []
     };
 
@@ -21976,6 +22138,7 @@
           l: dataSource.loginHistory || [],
           fd: dataSource.fdRecords || [],
           kh: dataSource.khetRecords || [],
+          khp: dataSource.khetPartners || [],
           kharch: dataSource.kharchRecords || [],
           rmp: cfg.renterMonthlyPhotos || {},
           srq: cfg.screenshotRequests || {},
@@ -28112,6 +28275,7 @@
       });
       DB.fdRecords = Array.isArray(res.fdRecords) ? res.fdRecords : (Array.isArray(dbObj.fdRecords) ? dbObj.fdRecords : []);
       DB.khetRecords = Array.isArray(res.khetRecords) ? res.khetRecords : (Array.isArray(dbObj.khetRecords) ? dbObj.khetRecords : []);
+      DB.khetPartners = Array.isArray(res.khetPartners) ? res.khetPartners : (Array.isArray(dbObj.khetPartners) ? dbObj.khetPartners : []);
       DB.kharchRecords = Array.isArray(res.kharchRecords) ? res.kharchRecords : (Array.isArray(dbObj.kharchRecords) ? dbObj.kharchRecords : []);
 
       const matchedU = (DB.users || []).find(u => String(u.Username || "").trim().toLowerCase() === String(activeUser).trim().toLowerCase());
@@ -28970,6 +29134,7 @@
             DB.users = [];
             DB.fdRecords = [];
             DB.khetRecords = [];
+            DB.khetPartners = [];
             DB.kharchRecords = [];
             performConfirmedLogout();
             setTimeout(() => {
@@ -29035,6 +29200,7 @@
           const incomingBills = sanitizeAllBillsMonths(rawIncomingBills);
           const incomingFdRecords = Array.isArray(res.fdRecords) ? res.fdRecords : [];
           const incomingKhetRecords = Array.isArray(res.khetRecords) ? res.khetRecords : [];
+          const incomingKhetPartners = Array.isArray(res.khetPartners) ? res.khetPartners : [];
           const incomingKharchRecords = Array.isArray(res.kharchRecords) ? res.kharchRecords : [];
           incomingUsers.forEach(u => {
             if (u.MobileNumber !== undefined) u.MobileNumber = sanitizeContactPhoneDisplay(u.MobileNumber);
@@ -29055,6 +29221,7 @@
             loginHistory: incomingLoginHistory,
             fdRecords: incomingFdRecords,
             khetRecords: incomingKhetRecords,
+            khetPartners: incomingKhetPartners,
             kharchRecords: incomingKharchRecords
           }, res.globalConfig || DB.globalConfig);
 
@@ -29076,6 +29243,7 @@
             DB.loginHistory = incomingLoginHistory;
             DB.fdRecords = incomingFdRecords;
             DB.khetRecords = incomingKhetRecords;
+            DB.khetPartners = incomingKhetPartners;
             DB.kharchRecords = incomingKharchRecords;
 
             rebindSelectedFlatAndRenterReferences();
@@ -39534,11 +39702,17 @@
     // Requirement 4 (Latest): Fixed Deposit (FD) & Farmland (Khet) Auto-Save to Google Sheets + Full Portfolio & Partner Ledger
     let editingFdRecordId = null;
     let editingKhetRecordId = null;
+    let editingKhetPartnerId = null;
     let activeFdPlaceFilter = "ALL";
     let activeFdCategoryFilter = "ALL";
     let activeKhetPartnerFilter = "ALL";
     let activeKhetSearchQuery = "";
     let activeKhetViewMode = "cards";
+    let activeKhetGroupTab = "partners";
+    let activeKhetPaymentFilter = "ALL";
+    let activeKhetPaymentScope = "partners";
+    let activeKhetFormPanel = null;
+    let activeKhetSettlePartnerKey = null;
 
     function getStoredFdRecords() {
       return Array.isArray(DB.fdRecords) ? DB.fdRecords : [];
@@ -41026,23 +41200,77 @@
     // ============================================================================
     // KHET (FARMLAND REGISTRY, PARTNER KYC, FILTER & PAID/ADJUSTED SETTLEMENT)
     // ============================================================================
-    let activeKhetSectionTab = "calc";
+    let activeKhetSectionTab = "history";
+    let khetAllotSelectedPlotIds = new Set();
 
-    function switchKhetSectionTab(tab) {
-      activeKhetSectionTab = tab === "history" ? "history" : "calc";
-      const calcBtn = document.getElementById("btnKhetTabCalc");
-      const histBtn = document.getElementById("btnKhetTabHistory");
-      const calcContent = document.getElementById("khetTabCalcContent");
-      const histContent = document.getElementById("khetTabHistoryContent");
-      if (calcBtn) calcBtn.classList.toggle("active", activeKhetSectionTab === "calc");
-      if (histBtn) histBtn.classList.toggle("active", activeKhetSectionTab === "history");
-      if (calcContent) calcContent.style.display = activeKhetSectionTab === "calc" ? "block" : "none";
-      if (histContent) histContent.style.display = activeKhetSectionTab === "history" ? "block" : "none";
-      if (activeKhetSectionTab === "history") {
-        renderKhetRecordsList();
-      } else {
-        populateKhetPartnerFilterAndQuickFill();
+    function escapeKhetJsAttr(val) {
+      return String(val || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    }
+
+    function safeKhetDocLink(url) {
+      const s = String(url || "").trim();
+      if (!s) return "";
+      if (/^https?:\/\//i.test(s)) return s;
+      return "";
+    }
+
+    function computeKhetPaymentStatus(isAllotted, totalVal, paid, adj) {
+      if (!isAllotted) return "Unallotted";
+      const tot = Math.round((Number(totalVal) || 0) * 100) / 100;
+      const settled = Math.round(((Number(paid) || 0) + (Number(adj) || 0)) * 100) / 100;
+      if (tot > 0 && settled >= tot) return "Paid";
+      if (tot <= 0 && settled > 0) return "Paid";
+      if (settled > 0) return "Partial";
+      return "Unpaid";
+    }
+
+    function getKhetStatusBadgeHtml(status) {
+      const st = String(status || "Unallotted");
+      if (st === "Paid") {
+        return `<span style="font-size:0.68rem; background:rgba(16,185,129,0.16); color:#10b981; border:1px solid rgba(16,185,129,0.5); padding:2px 8px; border-radius:999px; font-weight:800;"><i class="fa-solid fa-circle-check"></i> Paid</span>`;
       }
+      if (st === "Partial") {
+        return `<span style="font-size:0.68rem; background:rgba(245,158,11,0.16); color:#f59e0b; border:1px solid rgba(245,158,11,0.5); padding:2px 8px; border-radius:999px; font-weight:800;"><i class="fa-solid fa-clock"></i> Partially Paid</span>`;
+      }
+      if (st === "Unpaid") {
+        return `<span style="font-size:0.68rem; background:rgba(239,68,68,0.16); color:#ef4444; border:1px solid rgba(239,68,68,0.5); padding:2px 8px; border-radius:999px; font-weight:800;"><i class="fa-solid fa-circle-exclamation"></i> Not Paid</span>`;
+      }
+      return `<span style="font-size:0.68rem; background:rgba(148,163,184,0.16); color:var(--text-muted); border:1px solid var(--glass-border); padding:2px 8px; border-radius:999px; font-weight:800;"><i class="fa-regular fa-circle"></i> Unallotted</span>`;
+    }
+
+    function distributeKhetSettlementLocal(plots, totalPaidInput, totalAdjInput) {
+      const count = plots.length;
+      const allocations = [];
+      if (count === 0) return allocations;
+      let remPaid = Math.max(0, Math.round((Number(totalPaidInput) || 0) * 100) / 100);
+      let remAdj = Math.max(0, Math.round((Number(totalAdjInput) || 0) * 100) / 100);
+      for (let i = 0; i < count; i++) {
+        const p = plots[i];
+        const f = extractKhetDisplayFields(p);
+        const plotVal = Math.max(0, Math.round((Number(f.totalLandValue) || 0) * 100) / 100);
+        const isLast = (i === count - 1);
+        let pPaid = 0;
+        let pAdj = 0;
+        if (isLast) {
+          pPaid = Math.round(remPaid * 100) / 100;
+          pAdj = Math.round(remAdj * 100) / 100;
+          remPaid = 0;
+          remAdj = 0;
+        } else if (plotVal > 0) {
+          pPaid = Math.round(Math.min(remPaid, plotVal) * 100) / 100;
+          remPaid = Math.max(0, Math.round((remPaid - pPaid) * 100) / 100);
+          const roomLeft = Math.max(0, Math.round((plotVal - pPaid) * 100) / 100);
+          pAdj = Math.round(Math.min(remAdj, roomLeft) * 100) / 100;
+          remAdj = Math.max(0, Math.round((remAdj - pAdj) * 100) / 100);
+        }
+        allocations.push({
+          recId: String(f.recId),
+          amountPaid: pPaid,
+          adjustedAmount: pAdj,
+          paymentStatus: computeKhetPaymentStatus(true, plotVal, pPaid, pAdj)
+        });
+      }
+      return allocations;
     }
 
     function getStoredKhetRecords() {
@@ -41050,10 +41278,129 @@
     }
 
     function saveStoredKhetRecords(list) {
-      const cleanList = Array.isArray(list) ? list : [];
-      DB.khetRecords = cleanList;
+      DB.khetRecords = Array.isArray(list) ? list : [];
       try { localStorage.removeItem("portal_khet_records_v1"); } catch (e) {}
       saveDbSnapshotToCache();
+    }
+
+    function getStoredKhetPartners() {
+      return Array.isArray(DB.khetPartners) ? DB.khetPartners : [];
+    }
+
+    function saveStoredKhetPartners(list) {
+      DB.khetPartners = Array.isArray(list) ? list : [];
+      saveDbSnapshotToCache();
+    }
+
+    function getMergedKhetPartners() {
+      const byKey = {};
+      const stored = getStoredKhetPartners();
+      stored.forEach(p => {
+        const name = String(p.name || p.PartnerName || "").trim();
+        if (!name || name === "--") return;
+        const key = name.toLowerCase();
+        byKey[key] = {
+          id: String(p.id || p.PartnerID || "").trim(),
+          name,
+          aadhaar: String(p.aadhaar || p.AadhaarNumber || "").trim(),
+          mobile: String(p.mobile || p.MobileNumber || "").trim(),
+          address: String(p.address || p.Address || "").trim(),
+          notes: String(p.notes || p.Notes || "").trim(),
+          createdAt: String(p.createdAt || p.CreatedAt || "").trim()
+        };
+      });
+
+      getStoredKhetRecords().forEach(item => {
+        const f = extractKhetDisplayFields(item);
+        if (!f.isAllotted || !f.partnerName || f.partnerName === "--") return;
+        const key = f.partnerName.trim().toLowerCase();
+        if (!byKey[key]) {
+          byKey[key] = {
+            id: f.partnerId || ("KPART-LEGACY-" + key.replace(/[^a-z0-9]/g, "").slice(0, 12)),
+            name: f.partnerName.trim(),
+            aadhaar: f.partnerAadhaar !== "--" ? f.partnerAadhaar : "",
+            mobile: f.partnerMobile !== "--" ? f.partnerMobile : "",
+            address: f.partnerAddress !== "--" ? f.partnerAddress : "",
+            notes: "",
+            createdAt: ""
+          };
+        } else {
+          if (!byKey[key].id && f.partnerId) byKey[key].id = f.partnerId;
+          if (!byKey[key].aadhaar && f.partnerAadhaar !== "--") byKey[key].aadhaar = f.partnerAadhaar;
+          if (!byKey[key].mobile && f.partnerMobile !== "--") byKey[key].mobile = f.partnerMobile;
+          if (!byKey[key].address && f.partnerAddress !== "--") byKey[key].address = f.partnerAddress;
+        }
+      });
+
+      return Object.values(byKey).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function switchKhetSectionTab(tab) {
+      activeKhetSectionTab = tab === "calc" ? "calc" : "history";
+      if (tab === "calc") {
+        toggleKhetFormPanel("plot", true);
+      } else {
+        closeKhetFormPanel();
+      }
+    }
+
+    function closeKhetFormPanel() {
+      activeKhetFormPanel = null;
+      activeKhetSettlePartnerKey = null;
+      ["khetPanelPlotForm", "khetPanelPartners", "khetPanelAllot", "khetPanelSettle"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+      cancelKhetEdit(false);
+      resetKhetPartnerForm();
+    }
+
+    function toggleKhetFormPanel(panel, forceOpen = false) {
+      if (activeRole === "Viewer") return;
+      if (!forceOpen && activeKhetFormPanel === panel) {
+        closeKhetFormPanel();
+        return;
+      }
+      activeKhetFormPanel = panel;
+      const panelMap = {
+        plot: "khetPanelPlotForm",
+        partners: "khetPanelPartners",
+        allot: "khetPanelAllot",
+        settle: "khetPanelSettle"
+      };
+      Object.keys(panelMap).forEach(k => {
+        const el = document.getElementById(panelMap[k]);
+        if (el) el.style.display = k === panel ? "block" : "none";
+      });
+      if (panel === "plot" && !editingKhetRecordId) {
+        cancelKhetEdit(false);
+      } else if (panel === "partners") {
+        resetKhetPartnerForm();
+        renderKhetMasterPartnersList();
+      } else if (panel === "allot") {
+        populateKhetAllotPartnerDropdown();
+        renderKhetAllotPlotsChecklist();
+        recalcKhetAllotLiveMath();
+      }
+    }
+
+    function switchKhetGroupTab(tab) {
+      activeKhetGroupTab = ["partners", "lands", "owners", "payment"].includes(tab) ? tab : "partners";
+      const map = {
+        partners: "btnKhetViewPartners",
+        lands: "btnKhetViewLands",
+        owners: "btnKhetViewOwners",
+        payment: "btnKhetViewPayment"
+      };
+      Object.keys(map).forEach(k => {
+        const btn = document.getElementById(map[k]);
+        if (btn) btn.classList.toggle("active", k === activeKhetGroupTab);
+      });
+      const layoutWrap = document.getElementById("khetLandLayoutToggleWrap");
+      if (layoutWrap) layoutWrap.style.display = activeKhetGroupTab === "lands" ? "flex" : "none";
+      const payCtrl = document.getElementById("khetPaymentViewControls");
+      if (payCtrl) payCtrl.style.display = activeKhetGroupTab === "payment" ? "block" : "none";
+      renderKhetRecordsList();
     }
 
     function runKhetLiveValuationMath(keepManualTotal = false) {
@@ -41063,81 +41410,41 @@
       if (totalEl && !keepManualTotal && (katha > 0 || rate > 0)) {
         totalEl.value = Math.round(katha * rate * 100) / 100;
       }
-      const totalVal = parseFloat(totalEl?.value) || (katha * rate) || 0;
-      const paid = parseFloat(document.getElementById("khetAmountPaid")?.value) || 0;
-      const adjusted = parseFloat(document.getElementById("khetAdjustedAmount")?.value) || 0;
-      const settled = paid + adjusted;
-      const balance = totalVal - settled;
-
-      const prevEl = document.getElementById("khetLiveSettlementPreview");
-      if (prevEl) {
-        prevEl.innerHTML = `Settled: <span style="color:#10b981;">₹${settled.toLocaleString('en-IN')}</span> | Bal: <span style="color:${balance > 0 ? '#d97706' : '#0284c7'};">₹${balance.toLocaleString('en-IN')}</span>`;
-      }
     }
 
     function populateKhetPartnerFilterAndQuickFill() {
       const list = getStoredKhetRecords();
-      const partnerMap = {};
+      const partners = getMergedKhetPartners();
+      const btnCount = document.getElementById("khetPartnersBtnCount");
+      if (btnCount) btnCount.innerText = partners.length;
 
+      const countsByName = {};
+      let unallottedCount = 0;
       list.forEach(item => {
         const f = extractKhetDisplayFields(item);
-        const pName = f.partnerName && f.partnerName !== "--" ? f.partnerName.trim() : "";
-        if (!pName) return;
-        if (!partnerMap[pName]) {
-          partnerMap[pName] = {
-            name: pName,
-            aadhaar: f.partnerAadhaar !== "--" ? f.partnerAadhaar : "",
-            mobile: f.partnerMobile !== "--" ? f.partnerMobile : "",
-            address: f.partnerAddress !== "--" ? f.partnerAddress : "",
-            count: 0
-          };
+        if (f.isAllotted) {
+          const k = f.partnerName.toLowerCase();
+          countsByName[k] = (countsByName[k] || 0) + 1;
         } else {
-          if (!partnerMap[pName].aadhaar && f.partnerAadhaar !== "--") partnerMap[pName].aadhaar = f.partnerAadhaar;
-          if (!partnerMap[pName].mobile && f.partnerMobile !== "--") partnerMap[pName].mobile = f.partnerMobile;
-          if (!partnerMap[pName].address && f.partnerAddress !== "--") partnerMap[pName].address = f.partnerAddress;
+          unallottedCount++;
         }
-        partnerMap[pName].count++;
       });
 
-      const partners = Object.values(partnerMap).sort((a, b) => a.name.localeCompare(b.name));
-
-      const filterOptions = ['<option value="ALL">All Partners (Complete View — ' + list.length + ' Plots)</option>'];
+      const filterOptions = [
+        `<option value="ALL">All Partners &amp; Plots (${list.length} Plots)</option>`,
+        `<option value="__UNALLOTTED__">Unallotted / Available Only (${unallottedCount})</option>`
+      ];
       partners.forEach(p => {
-        filterOptions.push(`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} (${p.count} Plot${p.count > 1 ? 's' : ''})</option>`);
+        const cnt = countsByName[p.name.toLowerCase()] || 0;
+        filterOptions.push(`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} (${cnt} Plot${cnt === 1 ? '' : 's'})</option>`);
       });
 
       const modalFilter = document.getElementById("khetModalPartnerFilter");
       if (modalFilter) {
         modalFilter.innerHTML = filterOptions.join("");
-        modalFilter.value = partners.some(p => p.name === activeKhetPartnerFilter) ? activeKhetPartnerFilter : "ALL";
-      }
-
-      const quickSel = document.getElementById("khetQuickPartnerSelect");
-      if (quickSel) {
-        const qOpts = ['<option value="">-- Select Existing Partner --</option>'];
-        partners.forEach(p => {
-          qOpts.push(`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} ${p.mobile ? '(' + escapeHtml(p.mobile) + ')' : ''}</option>`);
-        });
-        quickSel.innerHTML = qOpts.join("");
-      }
-    }
-
-    function applyExistingPartnerQuickFill(partnerName) {
-      if (!partnerName) return;
-      const list = getStoredKhetRecords();
-      for (const item of list) {
-        const f = extractKhetDisplayFields(item);
-        if (f.partnerName === partnerName) {
-          const pNameEl = document.getElementById("khetPartnerName");
-          const pAadhaarEl = document.getElementById("khetPartnerAadhaar");
-          const pMobEl = document.getElementById("khetPartnerMobile");
-          const pAddrEl = document.getElementById("khetPartnerAddress");
-          if (pNameEl) pNameEl.value = f.partnerName;
-          if (pAadhaarEl && f.partnerAadhaar !== "--") pAadhaarEl.value = f.partnerAadhaar;
-          if (pMobEl && f.partnerMobile !== "--") pMobEl.value = f.partnerMobile;
-          if (pAddrEl && f.partnerAddress !== "--") pAddrEl.value = f.partnerAddress;
-          break;
-        }
+        const valid = activeKhetPartnerFilter === "ALL" || activeKhetPartnerFilter === "__UNALLOTTED__" || partners.some(p => p.name === activeKhetPartnerFilter);
+        modalFilter.value = valid ? activeKhetPartnerFilter : "ALL";
+        if (!valid) activeKhetPartnerFilter = "ALL";
       }
     }
 
@@ -41146,7 +41453,6 @@
       const modalFilter = document.getElementById("khetModalPartnerFilter");
       if (modalFilter && modalFilter.value !== activeKhetPartnerFilter) modalFilter.value = activeKhetPartnerFilter;
       renderKhetRecordsList();
-      renderHomeKhetSection();
     }
 
     function setKhetSearchQuery(query) {
@@ -41154,14 +41460,12 @@
       const modalSearch = document.getElementById("khetModalSearchInput");
       if (modalSearch && modalSearch.value !== activeKhetSearchQuery) modalSearch.value = activeKhetSearchQuery;
       renderKhetRecordsList();
-      renderHomeKhetSection();
     }
 
     function setKhetViewMode(mode) {
       activeKhetViewMode = mode === "table" ? "table" : "cards";
       const mCards = document.getElementById("btnKhetModalViewCards");
       const mTable = document.getElementById("btnKhetModalViewTable");
-
       if (mCards) {
         mCards.style.background = activeKhetViewMode === "cards" ? "#10b981" : "";
         mCards.style.color = activeKhetViewMode === "cards" ? "#fff" : "";
@@ -41170,23 +41474,17 @@
         mTable.style.background = activeKhetViewMode === "table" ? "#10b981" : "";
         mTable.style.color = activeKhetViewMode === "table" ? "#fff" : "";
       }
-
       renderKhetRecordsList();
-      renderHomeKhetSection();
     }
 
-    function runKhetCropProfitMath() {
-      const gross = parseFloat(document.getElementById("khetHarvestGross")?.value) || 0;
-      const cost = parseFloat(document.getElementById("khetInputCost")?.value) || 0;
-      const batai = document.getElementById("khetBataiType")?.value || "50-50 Batai (Half Share)";
-      const net = Math.round(gross - cost);
-      const netEl = document.getElementById("khetNetCropProfit");
-      if (netEl) {
-        let ownerShare = net;
-        if (batai.includes("50-50")) ownerShare = Math.round(net * 0.5);
-        else if (batai.includes("Tikuli")) ownerShare = Math.round(net * 0.67);
-        netEl.value = ownerShare;
-      }
+    function setKhetPaymentFilter(status) {
+      activeKhetPaymentFilter = status || "ALL";
+      renderKhetRecordsList();
+    }
+
+    function setKhetPaymentScope(scope) {
+      activeKhetPaymentScope = scope === "plots" ? "plots" : "partners";
+      renderKhetRecordsList();
     }
 
     function renderKhetMalguzariAlertBanner() {
@@ -41198,7 +41496,7 @@
 
       list.forEach(item => {
         const f = extractKhetDisplayFields(item);
-        const mutStatus = f.mutationStatus || "Verified / Mutated (Updated)";
+        const mutStatus = f.mutationStatus || "Completed (Mutated)";
         const malYr = parseInt(String(f.malguzariYear || "").replace(/\D/g, "").slice(0, 4), 10) || 0;
         const isMutationPending = mutStatus.includes("Pending") || mutStatus.includes("Objection");
         const isTaxOverdue = malYr > 0 && malYr < curYear;
@@ -41221,12 +41519,12 @@
         '</div>' +
         '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
           overduePlots.map(({ f, isMutationPending, isTaxOverdue }) => {
-            const safeId = String(f.recId).replace(/'/g, "\\'");
+            const safeId = escapeKhetJsAttr(f.recId);
             return (
               '<div onclick="editKhetRecord(\'' + safeId + '\', false)" style="cursor:pointer; padding:5px 10px; background:rgba(15,23,42,0.65); border:1px solid rgba(245,158,11,0.4); border-radius:8px; font-size:0.72rem;">' +
-                '<strong>' + f.place + '</strong> (Khata ' + f.khataNo + '): ' +
-                (isMutationPending ? '<span style="color:#ef4444; font-weight:800;">' + f.mutationStatus + '</span> ' : '') +
-                (isTaxOverdue ? '<span style="color:#f59e0b; font-weight:800;">Malguzari Last Paid: ' + f.malguzariYear + '</span>' : '') +
+                '<strong>' + escapeHtml(f.place) + '</strong> (Khata ' + escapeHtml(f.khataNo) + '): ' +
+                (isMutationPending ? '<span style="color:#ef4444; font-weight:800;">' + escapeHtml(f.mutationStatus) + '</span> ' : '') +
+                (isTaxOverdue ? '<span style="color:#f59e0b; font-weight:800;">Malguzari Last Paid: ' + escapeHtml(f.malguzariYear) + '</span>' : '') +
               '</div>'
             );
           }).join("") +
@@ -41234,12 +41532,10 @@
     }
 
     function initKhetInlineWorkspace() {
-      cancelKhetEdit();
+      closeKhetFormPanel();
       populateKhetPartnerFilterAndQuickFill();
       renderKhetMalguzariAlertBanner();
-      renderKhetRecordsList();
-      renderHomeKhetSection();
-      switchKhetSectionTab("calc");
+      switchKhetGroupTab(activeKhetGroupTab || "partners");
     }
 
     function openKhetModal() {
@@ -41261,9 +41557,9 @@
       ) {
         openAdminPortfolioHub("khet");
       }
-      switchKhetSectionTab("calc");
 
       editingKhetRecordId = String(target.id || target.KhetID);
+      toggleKhetFormPanel("plot", true);
       const f = extractKhetDisplayFields(target);
 
       const setVal = (elId, val) => {
@@ -41282,19 +41578,6 @@
       setVal("khetBigha", f.rawBigha);
       setVal("khetRatePerKatha", f.ratePerKatha || "");
       setVal("khetTotalLandValue", f.totalLandValue || "");
-      setVal("khetPartnerName", f.partnerName);
-      setVal("khetHolderName", f.partnerName);
-      setVal("khetPartnerAadhaar", f.partnerAadhaar);
-      setVal("khetPartnerMobile", f.partnerMobile);
-      setVal("khetPartnerAddress", f.partnerAddress);
-      setVal("khetAmountPaid", f.amountPaid || "");
-      setVal("khetAdjustedAmount", f.adjustedAmount || "");
-
-      setVal("khetCropSeason", f.cropSeason || "Kharif (Paddy / Dhan)");
-      setVal("khetBataiType", f.bataiType || "50-50 Batai (Half Share)");
-      setVal("khetHarvestGross", f.harvestGross || "");
-      setVal("khetInputCost", f.inputCost || "");
-      setVal("khetNetCropProfit", f.netCropProfit || "");
       setVal("khetMutationStatus", (!f.mutationStatus || f.mutationStatus === "Verified / Mutated (Updated)") ? "Completed (Mutated)" : f.mutationStatus);
       setVal("khetJamabandiNo", f.jamabandiNo === "--" ? "" : f.jamabandiNo);
       setVal("khetMalguzariYear", f.malguzariYear === "--" ? "" : f.malguzariYear);
@@ -41302,31 +41585,20 @@
       setVal("khetDocKhatiyan", f.docKhatiyan);
       setVal("khetDocRasid", f.docRasid);
       setVal("khetDocPlotMap", f.docPlotMap);
-
-      const rawPayDate = target.paymentDate || target.PaymentDate || target.createdAt || target.CreatedAt || "";
-      const payDateEl = document.getElementById("khetPaymentDate");
-      if (payDateEl) payDateEl.value = toInputDateValue(rawPayDate) || getLocalTodayIsoDate();
       setVal("khetNotes", f.notes);
-
-      runKhetLiveValuationMath(true);
 
       const titleEl = document.getElementById("khetFormTitle");
       const btnTextEl = document.getElementById("btnSubmitKhetRecordText");
-      const cancelBtn = document.getElementById("btnCancelKhetEdit");
-      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Khet Registry &amp; Partner Details`;
-      if (btnTextEl) btnTextEl.innerText = "Update Khet & Partner Record in Google Sheet";
-      if (cancelBtn) cancelBtn.style.display = "inline-flex";
+      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit Master Land / Plot Details`;
+      if (btnTextEl) btnTextEl.innerText = "Update Land Plot in Registry";
     }
 
-    function cancelKhetEdit() {
+    function cancelKhetEdit(hidePanel = true) {
       editingKhetRecordId = null;
       const clearIds = [
         "khetRegisteredName", "khetPlace", "khetName", "khetKhataNo", "khetKeshraNo",
         "khetDecimalArea", "khetNewDecimalSurvey", "khetKatha", "khetBigha",
-        "khetRatePerKatha", "khetTotalLandValue", "khetPartnerName", "khetHolderName",
-        "khetPartnerAadhaar", "khetPartnerMobile", "khetPartnerAddress",
-        "khetAmountPaid", "khetAdjustedAmount", "khetNotes", "khetQuickPartnerSelect",
-        "khetHarvestGross", "khetInputCost", "khetNetCropProfit",
+        "khetRatePerKatha", "khetTotalLandValue", "khetNotes",
         "khetJamabandiNo", "khetMalguzariYear",
         "khetDocKewala", "khetDocKhatiyan", "khetDocRasid", "khetDocPlotMap"
       ];
@@ -41336,16 +41608,16 @@
       });
       const mutEl = document.getElementById("khetMutationStatus");
       if (mutEl) mutEl.value = "Completed (Mutated)";
-      const payDateEl = document.getElementById("khetPaymentDate");
-      if (payDateEl) payDateEl.value = getLocalTodayIsoDate();
-      runKhetLiveValuationMath(true);
 
       const titleEl = document.getElementById("khetFormTitle");
       const btnTextEl = document.getElementById("btnSubmitKhetRecordText");
-      const cancelBtn = document.getElementById("btnCancelKhetEdit");
-      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-wheat-awn"></i> Add Complete Khet &amp; Farming Partner Record`;
-      if (btnTextEl) btnTextEl.innerText = "Save Complete Khet & Partner Record to Google Sheet";
-      if (cancelBtn) cancelBtn.style.display = "none";
+      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-map-location-dot"></i> Add Master Land / Plot Record (One-Time Entry)`;
+      if (btnTextEl) btnTextEl.innerText = "Save Land Plot to Registry";
+      if (hidePanel) {
+        const p = document.getElementById("khetPanelPlotForm");
+        if (p) p.style.display = "none";
+        if (activeKhetFormPanel === "plot") activeKhetFormPanel = null;
+      }
     }
 
     async function addKhetRecord() {
@@ -41359,22 +41631,7 @@
       const katha = parseFloat(document.getElementById("khetKatha")?.value) || 0;
       const ratePerKatha = parseFloat(document.getElementById("khetRatePerKatha")?.value) || 0;
       const totalLandValue = parseFloat(document.getElementById("khetTotalLandValue")?.value) || Math.round(katha * ratePerKatha * 100) / 100;
-
-      const partnerName = document.getElementById("khetPartnerName")?.value.trim() || document.getElementById("khetHolderName")?.value.trim() || "";
-      const partnerAadhaar = document.getElementById("khetPartnerAadhaar")?.value.trim() || "";
-      const partnerMobile = document.getElementById("khetPartnerMobile")?.value.trim() || "";
-      const partnerAddress = document.getElementById("khetPartnerAddress")?.value.trim() || "";
-
-      const amountPaid = parseFloat(document.getElementById("khetAmountPaid")?.value) || 0;
-      const adjustedAmount = parseFloat(document.getElementById("khetAdjustedAmount")?.value) || 0;
-      const paymentDate = document.getElementById("khetPaymentDate")?.value || getLocalTodayIsoDate();
       const notes = document.getElementById("khetNotes")?.value.trim() || "";
-
-      const cropSeason = document.getElementById("khetCropSeason")?.value || "Kharif (Paddy / Dhan)";
-      const bataiType = document.getElementById("khetBataiType")?.value || "50-50 Batai (Half Share)";
-      const harvestGross = parseFloat(document.getElementById("khetHarvestGross")?.value) || 0;
-      const inputCost = parseFloat(document.getElementById("khetInputCost")?.value) || 0;
-      const netCropProfit = parseFloat(document.getElementById("khetNetCropProfit")?.value) || Math.max(0, harvestGross - inputCost);
       const mutationStatus = document.getElementById("khetMutationStatus")?.value || "Completed (Mutated)";
       const jamabandiNo = document.getElementById("khetJamabandiNo")?.value.trim() || "";
       const malguzariYear = document.getElementById("khetMalguzariYear")?.value.trim() || "";
@@ -41383,144 +41640,99 @@
       const docRasid = document.getElementById("khetDocRasid")?.value.trim() || "";
       const docPlotMap = document.getElementById("khetDocPlotMap")?.value.trim() || "";
 
-      if (!registeredName) {
-        return triggerSideToast("Required Field", "Please enter the Registered Name (Land Owner).", false);
-      }
-      if (!place) {
-        return triggerSideToast("Required Field", "Please enter the Place / Mauza / Field Name.", false);
-      }
-      if (!khataNo && !keshraNo) {
-        return triggerSideToast("Required Field", "Please enter Khata No. or Keshra No.", false);
-      }
-      if (!partnerName) {
-        return triggerSideToast("Required Field", "Please enter the Partner Name (who will farm on that land).", false);
-      }
+      if (!registeredName) return triggerSideToast("Required Field", "Please enter the Original Land Owner (Registered Name).", false);
+      if (!place) return triggerSideToast("Required Field", "Please enter the Place / Mauza / Field Name.", false);
+      if (!khataNo && !keshraNo) return triggerSideToast("Required Field", "Please enter Khata No. or Keshra No.", false);
 
-      const name = place;
       const bigha = katha ? `${katha} Katha` : (decimalArea ? `${decimalArea} Dec` : "--");
-      const holderName = partnerName;
-
       const list = [...getStoredKhetRecords()];
       const nowDate = getLocalTodayIsoDate();
-      let savedRecord = null;
       const isEditing = Boolean(editingKhetRecordId);
+      let existingItem = null;
+      let existingIdx = -1;
+      if (isEditing) {
+        existingIdx = list.findIndex(item => String(item.id || item.KhetID) === String(editingKhetRecordId));
+        if (existingIdx !== -1) existingItem = list[existingIdx];
+      }
 
-      const commonFields = {
-        name,
-        KhetName: name,
-        bigha,
-        FieldSizeBigha: bigha,
-        holderName,
-        HolderName: holderName,
-        crop: holderName,
-        CropOrPurpose: holderName,
-        amountPaid,
-        AmountPaid: amountPaid,
-        income: amountPaid,
-        IncomeAmount: amountPaid,
-        expense: adjustedAmount,
-        ExpenseAmount: adjustedAmount,
-        paymentDate,
-        PaymentDate: paymentDate,
-        notes,
-        Notes: notes,
-        registeredName,
-        RegisteredName: registeredName,
-        partnerName,
-        PartnerName: partnerName,
-        partnerAadhaar,
-        PartnerAadhaar: partnerAadhaar,
-        partnerMobile,
-        PartnerMobile: partnerMobile,
-        partnerAddress,
-        PartnerAddress: partnerAddress,
-        place,
-        Place: place,
-        khataNo,
-        KhataNo: khataNo,
-        keshraNo,
-        KeshraNo: keshraNo,
-        decimalArea,
-        DecimalArea: decimalArea,
-        newDecimalSurvey,
-        NewDecimalSurvey: newDecimalSurvey,
-        katha,
-        Katha: katha,
-        ratePerKatha,
-        RatePerKatha: ratePerKatha,
-        totalLandValue,
-        TotalLandValue: totalLandValue,
-        adjustedAmount,
-        AdjustedAmount: adjustedAmount,
-        cropSeason,
-        CropSeason: cropSeason,
-        bataiType,
-        BataiType: bataiType,
-        harvestGross,
-        HarvestGross: harvestGross,
-        inputCost,
-        InputCost: inputCost,
-        netCropProfit,
-        NetCropProfit: netCropProfit,
-        mutationStatus,
-        MutationStatus: mutationStatus,
-        jamabandiNo,
-        JamabandiNo: jamabandiNo,
-        malguzariYear,
-        MalguzariYear: malguzariYear,
-        docKewala,
-        DocKewala: docKewala,
-        docKhatiyan,
-        DocKhatiyan: docKhatiyan,
-        docRasid,
-        DocRasid: docRasid,
-        docPlotMap,
-        DocPlotMap: docPlotMap,
+      const prev = existingItem ? extractKhetDisplayFields(existingItem) : null;
+      const isAllotted = prev ? prev.isAllotted : false;
+      const partnerId = isAllotted ? prev.partnerId : "";
+      const partnerName = isAllotted ? prev.partnerName : "";
+      const partnerAadhaar = isAllotted && prev.partnerAadhaar !== "--" ? prev.partnerAadhaar : "";
+      const partnerMobile = isAllotted && prev.partnerMobile !== "--" ? prev.partnerMobile : "";
+      const partnerAddress = isAllotted && prev.partnerAddress !== "--" ? prev.partnerAddress : "";
+      const amountPaid = isAllotted ? prev.amountPaid : 0;
+      const adjustedAmount = isAllotted ? prev.adjustedAmount : 0;
+      const paymentStatus = computeKhetPaymentStatus(isAllotted, totalLandValue, amountPaid, adjustedAmount);
+      const allotmentStatus = isAllotted ? "Allotted" : "Unallotted";
+
+      const recId = isEditing ? (existingItem?.id || existingItem?.KhetID || editingKhetRecordId) : ("KHET-" + Date.now());
+      const savedRecord = {
+        ...(existingItem || {}),
+        id: recId, KhetID: recId,
+        name: place, KhetName: place, place, Place: place,
+        registeredName, RegisteredName: registeredName,
+        partnerId, PartnerID: partnerId,
+        partnerName, PartnerName: partnerName,
+        holderName: partnerName, HolderName: partnerName,
+        crop: partnerName, CropOrPurpose: partnerName,
+        partnerAadhaar, PartnerAadhaar: partnerAadhaar,
+        partnerMobile, PartnerMobile: partnerMobile,
+        partnerAddress, PartnerAddress: partnerAddress,
+        allotmentStatus, AllotmentStatus: allotmentStatus,
+        paymentStatus, PaymentStatus: paymentStatus,
+        khataNo, KhataNo: khataNo,
+        keshraNo, KeshraNo: keshraNo,
+        decimalArea, DecimalArea: decimalArea,
+        newDecimalSurvey, NewDecimalSurvey: newDecimalSurvey,
+        bigha, FieldSizeBigha: bigha,
+        katha, Katha: katha,
+        ratePerKatha, RatePerKatha: ratePerKatha,
+        totalLandValue, TotalLandValue: totalLandValue,
+        amountPaid, AmountPaid: amountPaid, income: amountPaid, IncomeAmount: amountPaid,
+        adjustedAmount, AdjustedAmount: adjustedAmount, expense: adjustedAmount, ExpenseAmount: adjustedAmount,
+        paymentDate: existingItem ? (existingItem.paymentDate || existingItem.PaymentDate || nowDate) : nowDate,
+        PaymentDate: existingItem ? (existingItem.paymentDate || existingItem.PaymentDate || nowDate) : nowDate,
+        notes, Notes: notes,
+        cropSeason: existingItem?.cropSeason || existingItem?.CropSeason || "Kharif (Paddy / Dhan)",
+        CropSeason: existingItem?.cropSeason || existingItem?.CropSeason || "Kharif (Paddy / Dhan)",
+        bataiType: existingItem?.bataiType || existingItem?.BataiType || "50-50 Batai (Half Share)",
+        BataiType: existingItem?.bataiType || existingItem?.BataiType || "50-50 Batai (Half Share)",
+        harvestGross: Number(existingItem?.harvestGross ?? existingItem?.HarvestGross ?? 0) || 0,
+        HarvestGross: Number(existingItem?.harvestGross ?? existingItem?.HarvestGross ?? 0) || 0,
+        inputCost: Number(existingItem?.inputCost ?? existingItem?.InputCost ?? 0) || 0,
+        InputCost: Number(existingItem?.inputCost ?? existingItem?.InputCost ?? 0) || 0,
+        netCropProfit: Number(existingItem?.netCropProfit ?? existingItem?.NetCropProfit ?? 0) || 0,
+        NetCropProfit: Number(existingItem?.netCropProfit ?? existingItem?.NetCropProfit ?? 0) || 0,
+        mutationStatus, MutationStatus: mutationStatus,
+        jamabandiNo, JamabandiNo: jamabandiNo,
+        malguzariYear, MalguzariYear: malguzariYear,
+        docKewala, DocKewala: docKewala,
+        docKhatiyan, DocKhatiyan: docKhatiyan,
+        docRasid, DocRasid: docRasid,
+        docPlotMap, DocPlotMap: docPlotMap,
+        createdAt: existingItem?.createdAt || existingItem?.CreatedAt || nowDate,
+        CreatedAt: existingItem?.createdAt || existingItem?.CreatedAt || nowDate,
         updatedAt: getIstNowIsoTimestamp()
       };
 
-      if (isEditing) {
-        const idx = list.findIndex(item => String(item.id || item.KhetID) === String(editingKhetRecordId));
-        if (idx !== -1) {
-          const recId = list[idx].id || list[idx].KhetID || editingKhetRecordId;
-          savedRecord = {
-            ...list[idx],
-            id: recId,
-            KhetID: recId,
-            ...commonFields
-          };
-          list[idx] = savedRecord;
-        }
-      }
-
-      if (!savedRecord) {
-        const newId = editingKhetRecordId || ("KHET-" + Date.now());
-        savedRecord = {
-          id: newId,
-          KhetID: newId,
-          ...commonFields,
-          createdAt: nowDate
-        };
-        list.unshift(savedRecord);
-      }
+      if (existingIdx !== -1) list[existingIdx] = savedRecord;
+      else list.unshift(savedRecord);
 
       saveStoredKhetRecords(list);
-      cancelKhetEdit();
+      closeKhetFormPanel();
       populateKhetPartnerFilterAndQuickFill();
       renderKhetMalguzariAlertBanner();
       renderKhetRecordsList();
-      renderHomeKhetSection();
 
       triggerSideToast(
-        isEditing ? "Khet Record Updated" : "Khet Record Saved",
-        `${isEditing ? "Updated" : "Saved"} ${place} (Partner: ${partnerName}) to Google Sheet!`,
+        isEditing ? "Land Plot Updated" : "Land Plot Saved",
+        `${isEditing ? "Updated" : "Added"} ${place} (Khata ${khataNo || '--'}, ${katha} Katha) in Land Registry.`,
         true
       );
 
-      await sendFirebaseAction({
-        action: "saveKhetRecord",
-        ...savedRecord
-      });
+      await sendFirebaseAction({ action: "saveKhetRecord", ...savedRecord });
     }
 
     async function deleteKhetRecord(id) {
@@ -41528,62 +41740,744 @@
       const list = getStoredKhetRecords().filter(item => String(item.id || item.KhetID) !== String(id));
       saveStoredKhetRecords(list);
       if (editingKhetRecordId && String(editingKhetRecordId) === String(id)) {
-        cancelKhetEdit();
+        closeKhetFormPanel();
       }
       populateKhetPartnerFilterAndQuickFill();
       renderKhetMalguzariAlertBanner();
       renderKhetRecordsList();
-      renderHomeKhetSection();
-      triggerSideToast("Khet Record Removed", "Khet record deleted from app & Google Sheet.", "warning");
+      triggerSideToast("Plot Removed", "Land plot removed from registry & Google Sheet.", "warning");
+      await sendFirebaseAction({ action: "deleteKhetRecord", id });
+    }
+
+    // ==================== FARMING PARTNERS REGISTRY ====================
+    function resetKhetPartnerForm() {
+      editingKhetPartnerId = null;
+      ["khetMasterPartnerName", "khetMasterPartnerAadhaar", "khetMasterPartnerMobile", "khetMasterPartnerAddress", "khetMasterPartnerNotes"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const titleEl = document.getElementById("khetPartnerFormTitle");
+      const btnTextEl = document.getElementById("btnSaveKhetPartnerText");
+      const cancelBtn = document.getElementById("btnCancelKhetPartnerEdit");
+      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-users"></i> Manage Farming Partners (Save Once, Allot Any Number of Plots)`;
+      if (btnTextEl) btnTextEl.innerText = "Save Farming Partner";
+      if (cancelBtn) cancelBtn.style.display = "none";
+    }
+
+    function editKhetMasterPartner(partnerNameKey) {
+      const partners = getMergedKhetPartners();
+      const target = partners.find(p => p.name.toLowerCase() === String(partnerNameKey || "").toLowerCase() || p.id === partnerNameKey);
+      if (!target) return;
+      toggleKhetFormPanel("partners", true);
+      editingKhetPartnerId = target.id || target.name;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+      setVal("khetMasterPartnerName", target.name);
+      setVal("khetMasterPartnerAadhaar", target.aadhaar);
+      setVal("khetMasterPartnerMobile", target.mobile);
+      setVal("khetMasterPartnerAddress", target.address);
+      setVal("khetMasterPartnerNotes", target.notes);
+      const titleEl = document.getElementById("khetPartnerFormTitle");
+      const btnTextEl = document.getElementById("btnSaveKhetPartnerText");
+      const cancelBtn = document.getElementById("btnCancelKhetPartnerEdit");
+      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-user-pen"></i> Edit Farming Partner Profile`;
+      if (btnTextEl) btnTextEl.innerText = "Update Partner KYC";
+      if (cancelBtn) cancelBtn.style.display = "inline-flex";
+    }
+
+    async function saveKhetMasterPartner() {
+      if (activeRole === "Viewer") return;
+      const name = document.getElementById("khetMasterPartnerName")?.value.trim() || "";
+      const aadhaar = document.getElementById("khetMasterPartnerAadhaar")?.value.trim() || "";
+      const mobile = document.getElementById("khetMasterPartnerMobile")?.value.trim() || "";
+      const address = document.getElementById("khetMasterPartnerAddress")?.value.trim() || "";
+      const notes = document.getElementById("khetMasterPartnerNotes")?.value.trim() || "";
+      if (!name) return triggerSideToast("Required Field", "Please enter the Farming Partner Name.", false);
+
+      const partners = [...getMergedKhetPartners()];
+      let oldPartnerName = "";
+      let targetIdx = -1;
+      if (editingKhetPartnerId) {
+        targetIdx = partners.findIndex(p => p.id === editingKhetPartnerId || p.name.toLowerCase() === String(editingKhetPartnerId).toLowerCase());
+        if (targetIdx !== -1) oldPartnerName = partners[targetIdx].name;
+      }
+      if (targetIdx === -1) {
+        targetIdx = partners.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+      }
+      const pId = (targetIdx !== -1 && partners[targetIdx].id && !partners[targetIdx].id.startsWith("KPART-LEGACY-"))
+        ? partners[targetIdx].id
+        : ("KPART-" + Date.now());
+      const nowIso = getIstNowIsoTimestamp();
+      const partnerObj = {
+        id: pId, PartnerID: pId,
+        name, PartnerName: name,
+        aadhaar, AadhaarNumber: aadhaar,
+        mobile, MobileNumber: mobile,
+        address, Address: address,
+        notes, Notes: notes,
+        createdAt: (targetIdx !== -1 && partners[targetIdx].createdAt) ? partners[targetIdx].createdAt : nowIso,
+        updatedAt: nowIso
+      };
+      if (targetIdx !== -1) partners[targetIdx] = partnerObj;
+      else partners.push(partnerObj);
+
+      saveStoredKhetPartners(partners);
+
+      // Update any existing plots allotted to this partner so KYC stays in sync
+      const updatedPlots = getStoredKhetRecords().map(item => {
+        const f = extractKhetDisplayFields(item);
+        const matchById = f.partnerId && f.partnerId === pId;
+        const matchByOld = oldPartnerName && f.partnerName.toLowerCase() === oldPartnerName.toLowerCase();
+        const matchByName = f.partnerName.toLowerCase() === name.toLowerCase();
+        if (f.isAllotted && (matchById || matchByOld || matchByName)) {
+          return {
+            ...item,
+            partnerId: pId, PartnerID: pId,
+            partnerName: name, PartnerName: name, holderName: name, HolderName: name, crop: name, CropOrPurpose: name,
+            partnerAadhaar: aadhaar, PartnerAadhaar: aadhaar,
+            partnerMobile: mobile, PartnerMobile: mobile,
+            partnerAddress: address, PartnerAddress: address
+          };
+        }
+        return item;
+      });
+      saveStoredKhetRecords(updatedPlots);
+
+      resetKhetPartnerForm();
+      renderKhetMasterPartnersList();
+      populateKhetPartnerFilterAndQuickFill();
+      renderKhetRecordsList();
+      triggerSideToast("Partner Saved", `Farming partner "${name}" saved to Google Sheet.`, true);
+
+      await sendFirebaseAction({ action: "saveKhetPartner", ...partnerObj, oldPartnerName });
+    }
+
+    async function deleteKhetMasterPartner(partnerNameKey) {
+      if (activeRole === "Viewer") return;
+      const partners = getMergedKhetPartners();
+      const target = partners.find(p => p.name.toLowerCase() === String(partnerNameKey || "").toLowerCase() || p.id === partnerNameKey);
+      if (!target) return;
+
+      const remaining = partners.filter(p => p.name.toLowerCase() !== target.name.toLowerCase());
+      saveStoredKhetPartners(remaining);
+
+      // Release plots back to Unallotted (preserve all plot master details)
+      const updatedPlots = getStoredKhetRecords().map(item => {
+        const f = extractKhetDisplayFields(item);
+        if (f.isAllotted && (f.partnerName.toLowerCase() === target.name.toLowerCase() || (target.id && f.partnerId === target.id))) {
+          return {
+            ...item,
+            partnerId: "", PartnerID: "",
+            partnerName: "", PartnerName: "", holderName: "", HolderName: "", crop: "", CropOrPurpose: "",
+            partnerAadhaar: "", PartnerAadhaar: "",
+            partnerMobile: "", PartnerMobile: "",
+            partnerAddress: "", PartnerAddress: "",
+            allotmentStatus: "Unallotted", AllotmentStatus: "Unallotted",
+            amountPaid: 0, AmountPaid: 0, income: 0, IncomeAmount: 0,
+            adjustedAmount: 0, AdjustedAmount: 0, expense: 0, ExpenseAmount: 0,
+            paymentStatus: "Unallotted", PaymentStatus: "Unallotted"
+          };
+        }
+        return item;
+      });
+      saveStoredKhetRecords(updatedPlots);
+
+      renderKhetMasterPartnersList();
+      populateKhetPartnerFilterAndQuickFill();
+      renderKhetRecordsList();
+      triggerSideToast("Partner Removed", `"${target.name}" removed. Assigned plots are now Unallotted/Available.`, "warning");
 
       await sendFirebaseAction({
-        action: "deleteKhetRecord",
-        id: id
+        action: "deleteKhetPartner",
+        id: target.id,
+        name: target.name,
+        unallotPlots: true
       });
     }
 
+    function renderKhetMasterPartnersList() {
+      const box = document.getElementById("khetMasterPartnersList");
+      if (!box) return;
+      const partners = getMergedKhetPartners();
+      const records = getStoredKhetRecords();
+      if (partners.length === 0) {
+        box.innerHTML = `<div style="grid-column:1/-1; padding:12px; text-align:center; font-size:0.76rem; color:var(--text-muted); border:1px dashed var(--glass-border); border-radius:10px;">No farming partners saved yet. Add a partner above to allot plots.</div>`;
+        return;
+      }
+      box.innerHTML = partners.map(p => {
+        const pPlots = records.filter(item => {
+          const f = extractKhetDisplayFields(item);
+          return f.isAllotted && f.partnerName.toLowerCase() === p.name.toLowerCase();
+        });
+        const totKatha = pPlots.reduce((acc, it) => acc + extractKhetDisplayFields(it).katha, 0);
+        const safeKey = escapeKhetJsAttr(p.name);
+        return `
+          <div style="padding:10px 12px; border-radius:10px; background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.35);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+              <div>
+                <strong style="color:var(--text-main); font-size:0.86rem;">${escapeHtml(p.name)}</strong>
+                <div style="font-size:0.7rem; color:#10b981; font-weight:700;">${pPlots.length} Plot${pPlots.length === 1 ? '' : 's'} &bull; ${Number(totKatha.toFixed(2))} Katha</div>
+              </div>
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="btn-ledger-action" style="padding:3px 7px; font-size:0.68rem; color:#0284c7;" onclick="openKhetAllotForPartner('${safeKey}')" title="Allot Land"><i class="fa-solid fa-handshake"></i></button>
+                <button type="button" class="btn-ledger-action edit-btn" style="padding:3px 7px; font-size:0.68rem;" onclick="editKhetMasterPartner('${safeKey}')" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="btn-ledger-action" style="padding:3px 7px; font-size:0.68rem; color:var(--accent-red);" onclick="deleteKhetMasterPartner('${safeKey}')" title="Delete"><i class="fa-solid fa-trash"></i></button>
+              </div>
+            </div>
+            <div style="font-size:0.7rem; color:var(--text-muted); margin-top:4px;">
+              ${p.mobile ? `<i class="fa-solid fa-phone" style="color:#10b981;"></i> ${escapeHtml(p.mobile)} ` : ''}
+              ${p.aadhaar ? `&bull; <i class="fa-solid fa-id-card" style="color:#0284c7;"></i> ${escapeHtml(p.aadhaar)}` : ''}
+              ${p.address ? `<div><i class="fa-solid fa-location-dot" style="color:#7c3aed;"></i> ${escapeHtml(p.address)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== MULTI-PLOT LAND ALLOTMENT ====================
+    function populateKhetAllotPartnerDropdown(selectedName = "") {
+      const sel = document.getElementById("khetAllotPartnerSelect");
+      if (!sel) return;
+      const partners = getMergedKhetPartners();
+      const opts = ['<option value="">-- Select Farming Partner --</option>'];
+      partners.forEach(p => {
+        opts.push(`<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}${p.mobile ? ' (' + escapeHtml(p.mobile) + ')' : ''}</option>`);
+      });
+      sel.innerHTML = opts.join("");
+      if (selectedName && partners.some(p => p.name.toLowerCase() === selectedName.toLowerCase())) {
+        const match = partners.find(p => p.name.toLowerCase() === selectedName.toLowerCase());
+        sel.value = match.name;
+      }
+    }
+
+    function openKhetAllotForPartner(partnerName = "", preselectPlotId = "") {
+      if (activeRole === "Viewer") return;
+      toggleKhetFormPanel("allot", true);
+      populateKhetAllotPartnerDropdown(partnerName);
+      onKhetAllotPartnerChange(preselectPlotId);
+    }
+
+    function onKhetAllotPartnerChange(extraPlotId = "") {
+      const pName = document.getElementById("khetAllotPartnerSelect")?.value || "";
+      const partners = getMergedKhetPartners();
+      const partner = partners.find(p => p.name.toLowerCase() === pName.toLowerCase()) || null;
+      const preview = document.getElementById("khetAllotPartnerKycPreview");
+
+      khetAllotSelectedPlotIds = new Set();
+      let existingPaid = 0, existingAdj = 0, existingGross = 0, existingCost = 0;
+      let existingSeason = "Kharif (Paddy / Dhan)", existingBatai = "50-50 Batai (Half Share)", existingDate = getLocalTodayIsoDate(), existingNotes = "";
+
+      if (partner) {
+        if (preview) {
+          preview.innerHTML = `
+            <strong style="color:var(--text-main);">${escapeHtml(partner.name)}</strong>
+            ${partner.mobile ? ` &bull; <span style="color:#10b981;">${escapeHtml(partner.mobile)}</span>` : ''}
+            ${partner.aadhaar ? ` &bull; Aadhaar: <strong>${escapeHtml(partner.aadhaar)}</strong>` : ''}
+            ${partner.address ? `<div style="margin-top:2px;">${escapeHtml(partner.address)}</div>` : ''}
+          `;
+        }
+        getStoredKhetRecords().forEach(item => {
+          const f = extractKhetDisplayFields(item);
+          if (f.isAllotted && f.partnerName.toLowerCase() === partner.name.toLowerCase()) {
+            khetAllotSelectedPlotIds.add(String(f.recId));
+            existingPaid += f.amountPaid;
+            existingAdj += f.adjustedAmount;
+            existingGross += f.harvestGross;
+            existingCost += f.inputCost;
+            if (f.cropSeason) existingSeason = f.cropSeason;
+            if (f.bataiType) existingBatai = f.bataiType;
+            if (f.rawPaymentDate) existingDate = toInputDateValue(f.rawPaymentDate) || existingDate;
+            if (f.notes && !existingNotes) existingNotes = f.notes;
+          }
+        });
+      } else if (preview) {
+        preview.innerHTML = "Select a partner to view KYC and pre-select their currently allotted plots.";
+      }
+
+      if (extraPlotId) khetAllotSelectedPlotIds.add(String(extraPlotId));
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal("khetAllotTotalPaid", existingPaid ? Math.round(existingPaid * 100) / 100 : "");
+      setVal("khetAllotTotalAdjusted", existingAdj ? Math.round(existingAdj * 100) / 100 : "");
+      setVal("khetAllotPaymentDate", existingDate);
+      setVal("khetAllotCropSeason", existingSeason);
+      setVal("khetAllotBataiType", existingBatai);
+      setVal("khetAllotHarvestGross", existingGross || "");
+      setVal("khetAllotInputCost", existingCost || "");
+      setVal("khetAllotNotes", existingNotes);
+      setVal("khetAllotRateMode", "PLOT_SAVED");
+      onKhetAllotRateModeChange();
+      renderKhetAllotPlotsChecklist();
+      recalcKhetAllotCropProfit();
+      recalcKhetAllotLiveMath();
+    }
+
+    function onKhetAllotRateModeChange() {
+      const mode = document.getElementById("khetAllotRateMode")?.value || "PLOT_SAVED";
+      const grp = document.getElementById("khetAllotUnifiedRateGroup");
+      if (grp) grp.style.display = mode === "UNIFIED" ? "block" : "none";
+      recalcKhetAllotLiveMath();
+    }
+
+    function toggleKhetAllotPlotSelection(plotId, checked) {
+      const idStr = String(plotId);
+      if (checked) khetAllotSelectedPlotIds.add(idStr);
+      else khetAllotSelectedPlotIds.delete(idStr);
+      renderKhetAllotPlotsChecklist();
+      recalcKhetAllotLiveMath();
+    }
+
+    function renderKhetAllotPlotsChecklist() {
+      const box = document.getElementById("khetAllotPlotsChecklist");
+      if (!box) return;
+      const records = getStoredKhetRecords();
+      if (records.length === 0) {
+        box.innerHTML = `<div style="grid-column:1/-1; padding:14px; text-align:center; font-size:0.76rem; color:var(--text-muted); border:1px dashed var(--glass-border); border-radius:10px;">No land plots entered yet. Click <strong>+ Add Land / Plot</strong> first to enter your plots once.</div>`;
+        return;
+      }
+      const pName = (document.getElementById("khetAllotPartnerSelect")?.value || "").toLowerCase();
+      const q = (document.getElementById("khetAllotPlotSearch")?.value || "").trim().toLowerCase();
+      const flt = document.getElementById("khetAllotPlotFilter")?.value || "ALL";
+
+      const visible = records.filter(item => {
+        const f = extractKhetDisplayFields(item);
+        const isThisPartner = f.isAllotted && pName && f.partnerName.toLowerCase() === pName;
+        if (flt === "AVAILABLE" && f.isAllotted) return false;
+        if (flt === "THIS_PARTNER" && !isThisPartner) return false;
+        if (flt === "AVAILABLE_OR_THIS" && f.isAllotted && !isThisPartner) return false;
+        if (q) {
+          const hay = `${f.place} ${f.registeredName} ${f.khataNo} ${f.keshraNo} ${f.partnerName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (visible.length === 0) {
+        box.innerHTML = `<div style="grid-column:1/-1; padding:12px; text-align:center; font-size:0.75rem; color:var(--text-muted);">No matching plots for this filter.</div>`;
+        return;
+      }
+
+      box.innerHTML = visible.map(item => {
+        const f = extractKhetDisplayFields(item);
+        const idStr = String(f.recId);
+        const checked = khetAllotSelectedPlotIds.has(idStr);
+        const isThisPartner = f.isAllotted && pName && f.partnerName.toLowerCase() === pName;
+        const isOtherPartner = f.isAllotted && !isThisPartner;
+        const borderCol = checked ? "#0284c7" : (isOtherPartner ? "rgba(245,158,11,0.45)" : "var(--glass-border)");
+        const bgCol = checked ? "rgba(14,165,233,0.12)" : "var(--bg-input)";
+        const safeId = escapeKhetJsAttr(idStr);
+
+        let statusTag = `<span style="font-size:0.65rem; color:#10b981; font-weight:800;">Available</span>`;
+        if (isThisPartner) statusTag = `<span style="font-size:0.65rem; color:#0284c7; font-weight:800;">Assigned to this Partner</span>`;
+        else if (isOtherPartner) statusTag = `<span style="font-size:0.65rem; color:#f59e0b; font-weight:800;">With: ${escapeHtml(f.partnerName)}</span>`;
+
+        return `
+          <label style="display:flex; align-items:flex-start; gap:8px; padding:8px 10px; border-radius:10px; background:${bgCol}; border:1.5px solid ${borderCol}; cursor:pointer; font-size:0.74rem;">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleKhetAllotPlotSelection('${safeId}', this.checked)" style="margin-top:3px; accent-color:#0284c7; width:15px; height:15px; flex-shrink:0;">
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; justify-content:space-between; gap:4px; align-items:center;">
+                <strong style="color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(f.place)}</strong>
+                ${statusTag}
+              </div>
+              <div style="font-size:0.68rem; color:var(--text-muted);">Owner: <strong>${escapeHtml(f.registeredName)}</strong> &bull; Khata ${escapeHtml(f.khataNo)} / Keshra ${escapeHtml(f.keshraNo)}</div>
+              <div style="font-size:0.7rem; color:var(--text-main); margin-top:2px;">
+                <strong style="color:#10b981;">${f.katha} Katha</strong> (${f.decimalArea || 0} Dec) &bull; Rate: ₹${(f.ratePerKatha || 0).toLocaleString('en-IN')} &bull; Val: <strong style="color:#d97706;">₹${(f.totalLandValue || 0).toLocaleString('en-IN')}</strong>
+              </div>
+            </div>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function recalcKhetAllotCropProfit() {
+      const gross = parseFloat(document.getElementById("khetAllotHarvestGross")?.value) || 0;
+      const cost = parseFloat(document.getElementById("khetAllotInputCost")?.value) || 0;
+      const batai = document.getElementById("khetAllotBataiType")?.value || "50-50 Batai (Half Share)";
+      const net = Math.round(gross - cost);
+      let ownerShare = net;
+      if (batai.includes("50-50")) ownerShare = Math.round(net * 0.5);
+      const el = document.getElementById("khetAllotNetCropProfit");
+      if (el) el.value = ownerShare;
+    }
+
+    function recalcKhetAllotLiveMath() {
+      const strip = document.getElementById("khetAllotLiveSummaryStrip");
+      if (!strip) return;
+      const records = getStoredKhetRecords();
+      const rateMode = document.getElementById("khetAllotRateMode")?.value || "PLOT_SAVED";
+      const unifiedRate = parseFloat(document.getElementById("khetAllotUnifiedRate")?.value) || 0;
+      const useUnified = rateMode === "UNIFIED" && unifiedRate > 0;
+
+      let count = 0, totKatha = 0, totDec = 0, totVal = 0;
+      records.forEach(item => {
+        const f = extractKhetDisplayFields(item);
+        if (!khetAllotSelectedPlotIds.has(String(f.recId))) return;
+        count++;
+        totKatha += f.katha;
+        totDec += f.decimalArea;
+        totVal += useUnified ? Math.round(f.katha * unifiedRate * 100) / 100 : f.totalLandValue;
+      });
+
+      const paid = parseFloat(document.getElementById("khetAllotTotalPaid")?.value) || 0;
+      const adj = parseFloat(document.getElementById("khetAllotTotalAdjusted")?.value) || 0;
+      const settled = paid + adj;
+      const balance = Math.round((totVal - settled) * 100) / 100;
+      const status = computeKhetPaymentStatus(count > 0, totVal, paid, adj);
+
+      strip.innerHTML = `
+        <div style="padding:8px 10px; border-radius:10px; background:var(--bg-input); border:1px solid var(--glass-border);">
+          <div style="font-size:0.66rem; color:var(--text-muted); font-weight:700;">SELECTED PLOTS</div>
+          <div style="font-size:0.95rem; font-weight:900; color:#0284c7;">${count} Plot${count === 1 ? '' : 's'}</div>
+        </div>
+        <div style="padding:8px 10px; border-radius:10px; background:var(--bg-input); border:1px solid var(--glass-border);">
+          <div style="font-size:0.66rem; color:var(--text-muted); font-weight:700;">TOTAL ALLOTTED LAND</div>
+          <div style="font-size:0.95rem; font-weight:900; color:#10b981;">${Number(totKatha.toFixed(2))} Katha <span style="font-size:0.68rem; color:var(--text-muted);">(${Number(totDec.toFixed(2))} Dec)</span></div>
+        </div>
+        <div style="padding:8px 10px; border-radius:10px; background:var(--bg-input); border:1px solid var(--glass-border);">
+          <div style="font-size:0.66rem; color:var(--text-muted); font-weight:700;">TOTAL LAND VALUE</div>
+          <div style="font-size:0.95rem; font-weight:900; color:#d97706;">₹${Math.round(totVal).toLocaleString('en-IN')}</div>
+        </div>
+        <div style="padding:8px 10px; border-radius:10px; background:var(--bg-input); border:1px solid var(--glass-border);">
+          <div style="font-size:0.66rem; color:var(--text-muted); font-weight:700;">NET SETTLED (PAID+ADJ)</div>
+          <div style="font-size:0.95rem; font-weight:900; color:#10b981;">₹${Math.round(settled).toLocaleString('en-IN')}</div>
+        </div>
+        <div style="padding:8px 10px; border-radius:10px; background:var(--bg-input); border:1px solid var(--glass-border);">
+          <div style="font-size:0.66rem; color:var(--text-muted); font-weight:700;">TOTAL BALANCE &amp; STATUS</div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px;">
+            <span style="font-size:0.92rem; font-weight:900; color:${balance > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(balance).toLocaleString('en-IN')}</span>
+            ${getKhetStatusBadgeHtml(status)}
+          </div>
+        </div>
+      `;
+    }
+
+    async function submitKhetAllotment() {
+      if (activeRole === "Viewer") return;
+      const pName = document.getElementById("khetAllotPartnerSelect")?.value || "";
+      if (!pName) return triggerSideToast("Select Partner", "Please choose a Farming Partner first.", false);
+
+      const partners = getMergedKhetPartners();
+      const partner = partners.find(p => p.name.toLowerCase() === pName.toLowerCase());
+      if (!partner) return triggerSideToast("Partner Not Found", "Please select a valid partner.", false);
+
+      const selectedIds = Array.from(khetAllotSelectedPlotIds);
+      const records = [...getStoredKhetRecords()];
+
+      // Plots previously assigned to this partner that were unchecked -> unallot them
+      const unallotPlotIds = [];
+      records.forEach(item => {
+        const f = extractKhetDisplayFields(item);
+        const idStr = String(f.recId);
+        if (f.isAllotted && f.partnerName.toLowerCase() === partner.name.toLowerCase() && !khetAllotSelectedPlotIds.has(idStr)) {
+          unallotPlotIds.push(idStr);
+        }
+      });
+
+      if (selectedIds.length === 0 && unallotPlotIds.length === 0) {
+        return triggerSideToast("Select Plots", "Please check at least one land plot to allot to this partner.", false);
+      }
+
+      const rateMode = document.getElementById("khetAllotRateMode")?.value || "PLOT_SAVED";
+      const unifiedRate = parseFloat(document.getElementById("khetAllotUnifiedRate")?.value) || 0;
+      const applyUnifiedRate = rateMode === "UNIFIED" && unifiedRate > 0;
+      const totalPaid = parseFloat(document.getElementById("khetAllotTotalPaid")?.value) || 0;
+      const totalAdjusted = parseFloat(document.getElementById("khetAllotTotalAdjusted")?.value) || 0;
+      const paymentDate = document.getElementById("khetAllotPaymentDate")?.value || getLocalTodayIsoDate();
+      const cropSeason = document.getElementById("khetAllotCropSeason")?.value || "Kharif (Paddy / Dhan)";
+      const bataiType = document.getElementById("khetAllotBataiType")?.value || "50-50 Batai (Half Share)";
+      const harvestGross = parseFloat(document.getElementById("khetAllotHarvestGross")?.value) || 0;
+      const inputCost = parseFloat(document.getElementById("khetAllotInputCost")?.value) || 0;
+      const netCropProfit = parseFloat(document.getElementById("khetAllotNetCropProfit")?.value) || 0;
+      const notes = document.getElementById("khetAllotNotes")?.value.trim() || "";
+
+      const unallotSet = new Set(unallotPlotIds);
+      const selectedSet = new Set(selectedIds);
+      const pId = partner.id && !partner.id.startsWith("KPART-LEGACY-") ? partner.id : ("KPART-" + Date.now());
+
+      // Step 1: Update assignments & rates locally
+      const updated = records.map(item => {
+        const f = extractKhetDisplayFields(item);
+        const idStr = String(f.recId);
+        if (unallotSet.has(idStr)) {
+          return {
+            ...item,
+            partnerId: "", PartnerID: "",
+            partnerName: "", PartnerName: "", holderName: "", HolderName: "", crop: "", CropOrPurpose: "",
+            partnerAadhaar: "", PartnerAadhaar: "", partnerMobile: "", PartnerMobile: "", partnerAddress: "", PartnerAddress: "",
+            allotmentStatus: "Unallotted", AllotmentStatus: "Unallotted",
+            amountPaid: 0, AmountPaid: 0, income: 0, IncomeAmount: 0,
+            adjustedAmount: 0, AdjustedAmount: 0, expense: 0, ExpenseAmount: 0,
+            paymentStatus: "Unallotted", PaymentStatus: "Unallotted",
+            updatedAt: getIstNowIsoTimestamp()
+          };
+        }
+        if (selectedSet.has(idStr)) {
+          const nextRate = applyUnifiedRate ? unifiedRate : f.ratePerKatha;
+          const nextVal = applyUnifiedRate ? Math.round(f.katha * nextRate * 100) / 100 : (f.totalLandValue || Math.round(f.katha * nextRate * 100) / 100);
+          return {
+            ...item,
+            partnerId: pId, PartnerID: pId,
+            partnerName: partner.name, PartnerName: partner.name, holderName: partner.name, HolderName: partner.name, crop: partner.name, CropOrPurpose: partner.name,
+            partnerAadhaar: partner.aadhaar || "", PartnerAadhaar: partner.aadhaar || "",
+            partnerMobile: partner.mobile || "", PartnerMobile: partner.mobile || "",
+            partnerAddress: partner.address || "", PartnerAddress: partner.address || "",
+            allotmentStatus: "Allotted", AllotmentStatus: "Allotted",
+            ratePerKatha: nextRate, RatePerKatha: nextRate,
+            totalLandValue: nextVal, TotalLandValue: nextVal,
+            paymentDate, PaymentDate: paymentDate,
+            cropSeason, CropSeason: cropSeason,
+            bataiType, BataiType: bataiType,
+            notes: notes || f.notes, Notes: notes || f.notes,
+            updatedAt: getIstNowIsoTimestamp()
+          };
+        }
+        return item;
+      });
+
+      // Step 2: Distribute total partner payment/adjustment across ALL plots allotted to this partner
+      const partnerPlots = updated.filter(it => selectedSet.has(String(it.id || it.KhetID)));
+      const allocs = distributeKhetSettlementLocal(partnerPlots, totalPaid, totalAdjusted);
+      const allocMap = {};
+      allocs.forEach(a => { allocMap[a.recId] = a; });
+      const firstId = partnerPlots.length > 0 ? String(partnerPlots[0].id || partnerPlots[0].KhetID) : "";
+
+      const finalRecords = updated.map(it => {
+        const idStr = String(it.id || it.KhetID);
+        const a = allocMap[idStr];
+        if (!a) return it;
+        const isFirst = idStr === firstId;
+        return {
+          ...it,
+          amountPaid: a.amountPaid, AmountPaid: a.amountPaid, income: a.amountPaid, IncomeAmount: a.amountPaid,
+          adjustedAmount: a.adjustedAmount, AdjustedAmount: a.adjustedAmount, expense: a.adjustedAmount, ExpenseAmount: a.adjustedAmount,
+          paymentStatus: a.paymentStatus, PaymentStatus: a.paymentStatus,
+          harvestGross: isFirst ? harvestGross : 0, HarvestGross: isFirst ? harvestGross : 0,
+          inputCost: isFirst ? inputCost : 0, InputCost: isFirst ? inputCost : 0,
+          netCropProfit: isFirst ? netCropProfit : 0, NetCropProfit: isFirst ? netCropProfit : 0
+        };
+      });
+
+      saveStoredKhetRecords(finalRecords);
+      closeKhetFormPanel();
+      populateKhetPartnerFilterAndQuickFill();
+      renderKhetRecordsList();
+
+      triggerSideToast(
+        "Land Allotment Saved",
+        `${selectedIds.length} plot${selectedIds.length === 1 ? '' : 's'} allotted to ${partner.name} with total-land calculation synced.`,
+        true
+      );
+
+      await sendFirebaseAction({
+        action: "allotKhetPlots",
+        partnerId: pId,
+        partnerName: partner.name,
+        partnerAadhaar: partner.aadhaar || "",
+        partnerMobile: partner.mobile || "",
+        partnerAddress: partner.address || "",
+        plotIds: selectedIds,
+        unallotPlotIds,
+        applyUnifiedRate,
+        ratePerKathaOverride: applyUnifiedRate ? unifiedRate : 0,
+        updateSettlement: true,
+        totalPaid,
+        totalAdjusted,
+        paymentDate,
+        cropSeason,
+        bataiType,
+        harvestGross,
+        inputCost,
+        netCropProfit,
+        notes
+      });
+    }
+
+    async function unallotSingleKhetPlot(plotId) {
+      if (activeRole === "Viewer") return;
+      const idStr = String(plotId);
+      const updated = getStoredKhetRecords().map(item => {
+        if (String(item.id || item.KhetID) !== idStr) return item;
+        return {
+          ...item,
+          partnerId: "", PartnerID: "",
+          partnerName: "", PartnerName: "", holderName: "", HolderName: "", crop: "", CropOrPurpose: "",
+          partnerAadhaar: "", PartnerAadhaar: "", partnerMobile: "", PartnerMobile: "", partnerAddress: "", PartnerAddress: "",
+          allotmentStatus: "Unallotted", AllotmentStatus: "Unallotted",
+          amountPaid: 0, AmountPaid: 0, income: 0, IncomeAmount: 0,
+          adjustedAmount: 0, AdjustedAmount: 0, expense: 0, ExpenseAmount: 0,
+          paymentStatus: "Unallotted", PaymentStatus: "Unallotted",
+          updatedAt: getIstNowIsoTimestamp()
+        };
+      });
+      saveStoredKhetRecords(updated);
+      populateKhetPartnerFilterAndQuickFill();
+      renderKhetRecordsList();
+      triggerSideToast("Plot Unallotted", "Plot is now Available for allotment to any partner.", "warning");
+      await sendFirebaseAction({ action: "allotKhetPlots", unallotPlotIds: [idStr], plotIds: [] });
+    }
+
+    // ==================== QUICK PARTNER TOTAL SETTLEMENT ====================
+    function getPartnerSummaryByKey(partnerNameKey) {
+      const key = String(partnerNameKey || "").trim().toLowerCase();
+      const plots = getStoredKhetRecords().filter(it => {
+        const f = extractKhetDisplayFields(it);
+        return f.isAllotted && f.partnerName.toLowerCase() === key;
+      });
+      if (plots.length === 0) return null;
+      const first = extractKhetDisplayFields(plots[0]);
+      let totKatha = 0, totDec = 0, totVal = 0, totPaid = 0, totAdj = 0;
+      plots.forEach(it => {
+        const f = extractKhetDisplayFields(it);
+        totKatha += f.katha; totDec += f.decimalArea; totVal += f.totalLandValue; totPaid += f.amountPaid; totAdj += f.adjustedAmount;
+      });
+      return {
+        partnerId: first.partnerId,
+        partnerName: first.partnerName,
+        plots, totKatha, totDec, totVal, totPaid, totAdj,
+        paymentDate: toInputDateValue(first.rawPaymentDate) || getLocalTodayIsoDate(),
+        notes: first.notes
+      };
+    }
+
+    function openKhetPartnerSettlePanel(partnerNameKey) {
+      if (activeRole === "Viewer") return;
+      const summary = getPartnerSummaryByKey(partnerNameKey);
+      if (!summary) return triggerSideToast("No Plots", "This partner has no allotted plots yet.", false);
+      activeKhetSettlePartnerKey = summary.partnerName;
+      toggleKhetFormPanel("settle", true);
+
+      const titleEl = document.getElementById("khetSettleTitle");
+      if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-hand-holding-dollar"></i> Total Settlement for ${escapeHtml(summary.partnerName)} (${summary.plots.length} Plot${summary.plots.length === 1 ? '' : 's'})`;
+      const box = document.getElementById("khetSettleSummaryBox");
+      if (box) {
+        box.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.75rem; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); padding:8px 12px; border-radius:10px;">
+            <span>Total Allotted Plots: <strong>${summary.plots.length}</strong></span>
+            <span>&bull; Total Land: <strong style="color:#10b981;">${Number(summary.totKatha.toFixed(2))} Katha</strong> (${Number(summary.totDec.toFixed(2))} Dec)</span>
+            <span>&bull; Total Allotted Value: <strong style="color:#d97706;">₹${Math.round(summary.totVal).toLocaleString('en-IN')}</strong></span>
+          </div>
+        `;
+      }
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal("khetSettleTotalPaid", Math.round(summary.totPaid * 100) / 100);
+      setVal("khetSettleAddPayment", "");
+      setVal("khetSettleTotalAdj", Math.round(summary.totAdj * 100) / 100);
+      setVal("khetSettleDate", summary.paymentDate);
+      setVal("khetSettleNotes", summary.notes || "");
+      recalcKhetSettlePreview();
+    }
+
+    function applyKhetSettleIncrementalPayment() {
+      const addVal = parseFloat(document.getElementById("khetSettleAddPayment")?.value) || 0;
+      if (addVal <= 0) return;
+      const paidEl = document.getElementById("khetSettleTotalPaid");
+      if (paidEl) paidEl.value = Math.round(((parseFloat(paidEl.value) || 0) + addVal) * 100) / 100;
+      const addEl = document.getElementById("khetSettleAddPayment");
+      if (addEl) addEl.value = "";
+      recalcKhetSettlePreview();
+    }
+
+    function fillKhetSettleFullPaid() {
+      const summary = getPartnerSummaryByKey(activeKhetSettlePartnerKey);
+      if (!summary) return;
+      const adj = parseFloat(document.getElementById("khetSettleTotalAdj")?.value) || 0;
+      const paidEl = document.getElementById("khetSettleTotalPaid");
+      if (paidEl) paidEl.value = Math.max(0, Math.round((summary.totVal - adj) * 100) / 100);
+      recalcKhetSettlePreview();
+    }
+
+    function recalcKhetSettlePreview() {
+      const summary = getPartnerSummaryByKey(activeKhetSettlePartnerKey);
+      const prevEl = document.getElementById("khetSettleLivePreview");
+      if (!summary || !prevEl) return;
+      const paid = parseFloat(document.getElementById("khetSettleTotalPaid")?.value) || 0;
+      const adj = parseFloat(document.getElementById("khetSettleTotalAdj")?.value) || 0;
+      const settled = paid + adj;
+      const bal = Math.round((summary.totVal - settled) * 100) / 100;
+      const st = computeKhetPaymentStatus(true, summary.totVal, paid, adj);
+      prevEl.innerHTML = `Net Settled: <span style="color:#10b981;">₹${Math.round(settled).toLocaleString('en-IN')}</span> &bull; Balance: <span style="color:${bal > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(bal).toLocaleString('en-IN')}</span> ${getKhetStatusBadgeHtml(st)}`;
+    }
+
+    async function submitKhetPartnerSettlement() {
+      if (activeRole === "Viewer" || !activeKhetSettlePartnerKey) return;
+      const summary = getPartnerSummaryByKey(activeKhetSettlePartnerKey);
+      if (!summary) return;
+      const totalPaid = parseFloat(document.getElementById("khetSettleTotalPaid")?.value) || 0;
+      const totalAdjusted = parseFloat(document.getElementById("khetSettleTotalAdj")?.value) || 0;
+      const paymentDate = document.getElementById("khetSettleDate")?.value || getLocalTodayIsoDate();
+      const notes = document.getElementById("khetSettleNotes")?.value.trim() || "";
+
+      const allocs = distributeKhetSettlementLocal(summary.plots, totalPaid, totalAdjusted);
+      const allocMap = {};
+      allocs.forEach(a => { allocMap[a.recId] = a; });
+
+      const updated = getStoredKhetRecords().map(item => {
+        const idStr = String(item.id || item.KhetID);
+        const a = allocMap[idStr];
+        if (!a) return item;
+        return {
+          ...item,
+          amountPaid: a.amountPaid, AmountPaid: a.amountPaid, income: a.amountPaid, IncomeAmount: a.amountPaid,
+          adjustedAmount: a.adjustedAmount, AdjustedAmount: a.adjustedAmount, expense: a.adjustedAmount, ExpenseAmount: a.adjustedAmount,
+          paymentStatus: a.paymentStatus, PaymentStatus: a.paymentStatus,
+          paymentDate, PaymentDate: paymentDate,
+          notes: notes || item.notes || item.Notes || "", Notes: notes || item.notes || item.Notes || "",
+          updatedAt: getIstNowIsoTimestamp()
+        };
+      });
+
+      saveStoredKhetRecords(updated);
+      closeKhetFormPanel();
+      renderKhetRecordsList();
+      triggerSideToast("Settlement Updated", `Saved total payment for ${summary.partnerName} across ${summary.plots.length} plot(s).`, true);
+
+      await sendFirebaseAction({
+        action: "saveKhetPartnerSettlement",
+        partnerId: summary.partnerId,
+        partnerName: summary.partnerName,
+        totalPaid,
+        totalAdjusted,
+        paymentDate,
+        notes
+      });
+    }
+
+    // ==================== DISPLAY FIELD EXTRACTION & FILTERING ====================
     function extractKhetDisplayFields(item) {
       const recId = item.id || item.KhetID || "";
       const place = item.place || item.Place || item.name || item.KhetName || "Unnamed Plot";
-      const khetName = place;
       const registeredName = item.registeredName || item.RegisteredName || "--";
-      const partnerName = item.partnerName || item.PartnerName || item.holderName || item.HolderName || item.crop || item.CropOrPurpose || "--";
-      const holderName = partnerName;
-      const partnerAadhaar = item.partnerAadhaar || item.PartnerAadhaar || "--";
-      const partnerMobile = item.partnerMobile || item.PartnerMobile || "--";
-      const partnerAddress = item.partnerAddress || item.PartnerAddress || "--";
+      const rawPartner = String(item.partnerName || item.PartnerName || item.holderName || item.HolderName || "").trim();
+      const isAllotted = Boolean(rawPartner && rawPartner !== "--");
+      const partnerName = isAllotted ? rawPartner : "--";
+      const partnerId = isAllotted ? String(item.partnerId || item.PartnerID || "").trim() : "";
+      const partnerAadhaar = isAllotted ? (item.partnerAadhaar || item.PartnerAadhaar || "--") : "--";
+      const partnerMobile = isAllotted ? (item.partnerMobile || item.PartnerMobile || "--") : "--";
+      const partnerAddress = isAllotted ? (item.partnerAddress || item.PartnerAddress || "--") : "--";
       const khataNo = item.khataNo || item.KhataNo || "--";
       const keshraNo = item.keshraNo || item.KeshraNo || "--";
-      const decimalArea = Number(item.decimalArea !== undefined && item.decimalArea !== "" ? item.decimalArea : (item.DecimalArea || 0));
-      const newDecimalSurvey = Number(item.newDecimalSurvey !== undefined && item.newDecimalSurvey !== "" ? item.newDecimalSurvey : (item.NewDecimalSurvey || 0));
+      const decimalArea = Number(item.decimalArea !== undefined && item.decimalArea !== "" ? item.decimalArea : (item.DecimalArea || 0)) || 0;
+      const newDecimalSurvey = Number(item.newDecimalSurvey !== undefined && item.newDecimalSurvey !== "" ? item.newDecimalSurvey : (item.NewDecimalSurvey || 0)) || 0;
       const rawBigha = item.bigha !== undefined && item.bigha !== "" ? item.bigha : (item.FieldSizeBigha || "");
       const parsedFallbackKatha = parseFloat(String(rawBigha).replace(/[^0-9.]/g, "")) || 0;
-      const katha = Number(item.katha !== undefined && item.katha !== "" ? item.katha : (item.Katha !== undefined && item.Katha !== "" ? item.Katha : parsedFallbackKatha));
-      const ratePerKatha = Number(item.ratePerKatha !== undefined && item.ratePerKatha !== "" ? item.ratePerKatha : (item.RatePerKatha || 0));
-      const totalLandValue = Number(item.totalLandValue !== undefined && item.totalLandValue !== "" ? item.totalLandValue : (item.TotalLandValue || Math.round(katha * ratePerKatha * 100) / 100));
-      const amountPaid = Number(
-        item.amountPaid !== undefined ? item.amountPaid :
-        (item.AmountPaid !== undefined ? item.AmountPaid :
-        (item.income !== undefined ? item.income : (item.IncomeAmount || 0)))
-      );
-      const adjustedAmount = Number(
-        item.adjustedAmount !== undefined ? item.adjustedAmount :
-        (item.AdjustedAmount !== undefined ? item.AdjustedAmount :
-        (item.expense !== undefined ? item.expense : (item.ExpenseAmount || 0)))
-      );
+      const katha = Number(item.katha !== undefined && item.katha !== "" ? item.katha : (item.Katha !== undefined && item.Katha !== "" ? item.Katha : parsedFallbackKatha)) || 0;
+      const ratePerKatha = Number(item.ratePerKatha !== undefined && item.ratePerKatha !== "" ? item.ratePerKatha : (item.RatePerKatha || 0)) || 0;
+      const totalLandValue = Number(item.totalLandValue !== undefined && item.totalLandValue !== "" ? item.totalLandValue : (item.TotalLandValue || Math.round(katha * ratePerKatha * 100) / 100)) || 0;
+      const amountPaid = isAllotted ? (Number(item.amountPaid !== undefined ? item.amountPaid : (item.AmountPaid !== undefined ? item.AmountPaid : (item.income !== undefined ? item.income : (item.IncomeAmount || 0)))) || 0) : 0;
+      const adjustedAmount = isAllotted ? (Number(item.adjustedAmount !== undefined ? item.adjustedAmount : (item.AdjustedAmount !== undefined ? item.AdjustedAmount : (item.expense !== undefined ? item.expense : (item.ExpenseAmount || 0)))) || 0) : 0;
       const netSettled = amountPaid + adjustedAmount;
-      const remainingBalance = totalLandValue > 0 ? (totalLandValue - netSettled) : 0;
+      const remainingBalance = isAllotted && totalLandValue > 0 ? Math.round((totalLandValue - netSettled) * 100) / 100 : 0;
+      const paymentStatus = computeKhetPaymentStatus(isAllotted, totalLandValue, amountPaid, adjustedAmount);
+      const allotmentStatus = isAllotted ? "Allotted" : "Unallotted";
       const bighaLabel = katha > 0 ? `${katha} Katha` : (rawBigha ? String(rawBigha) : "--");
-      const rawDate = item.paymentDate || item.PaymentDate || item.createdAt || item.CreatedAt || "";
-      const paymentDate = formatDateOnly(rawDate);
+      const rawPaymentDate = item.paymentDate || item.PaymentDate || item.createdAt || item.CreatedAt || "";
+      const paymentDate = formatDateOnly(rawPaymentDate);
       const notes = item.notes || item.Notes || "";
-
       const cropSeason = item.cropSeason || item.CropSeason || "";
       const bataiType = item.bataiType || item.BataiType || "";
       const harvestGross = Number(item.harvestGross ?? item.HarvestGross ?? 0) || 0;
       const inputCost = Number(item.inputCost ?? item.InputCost ?? 0) || 0;
       const netCropProfit = Number(item.netCropProfit ?? item.NetCropProfit ?? 0) || 0;
-      const mutationStatus = item.mutationStatus || item.MutationStatus || "Verified / Mutated (Updated)";
+      const mutationStatus = item.mutationStatus || item.MutationStatus || "Completed (Mutated)";
       const jamabandiNo = item.jamabandiNo || item.JamabandiNo || "--";
       const malguzariYear = item.malguzariYear || item.MalguzariYear || "--";
       const docKewala = item.docKewala || item.DocKewala || "";
@@ -41592,11 +42486,12 @@
       const docPlotMap = item.docPlotMap || item.DocPlotMap || "";
 
       return {
-        recId, place, khetName, registeredName, partnerName, holderName,
+        recId, place, khetName: place, registeredName, partnerId, partnerName, holderName: partnerName,
+        isAllotted, allotmentStatus, paymentStatus,
         partnerAadhaar, partnerMobile, partnerAddress, khataNo, keshraNo,
         decimalArea, newDecimalSurvey, katha, ratePerKatha, totalLandValue,
         amountPaid, adjustedAmount, netSettled, remainingBalance,
-        rawBigha, bighaLabel, paymentDate, notes,
+        rawBigha, bighaLabel, rawPaymentDate, paymentDate, notes,
         cropSeason, bataiType, harvestGross, inputCost, netCropProfit,
         mutationStatus, jamabandiNo, malguzariYear,
         docKewala, docKhatiyan, docRasid, docPlotMap
@@ -41608,11 +42503,15 @@
       const q = activeKhetSearchQuery.toLowerCase();
       return list.filter(item => {
         const f = extractKhetDisplayFields(item);
-        if (activeKhetPartnerFilter !== "ALL" && f.partnerName !== activeKhetPartnerFilter) return false;
+        if (activeKhetPartnerFilter === "__UNALLOTTED__") {
+          if (f.isAllotted) return false;
+        } else if (activeKhetPartnerFilter !== "ALL") {
+          if (!f.isAllotted || f.partnerName.toLowerCase() !== activeKhetPartnerFilter.toLowerCase()) return false;
+        }
         if (q) {
           const hay = [
             f.place, f.registeredName, f.partnerName, f.partnerAadhaar,
-            f.partnerMobile, f.partnerAddress, f.khataNo, f.keshraNo, f.notes
+            f.partnerMobile, f.partnerAddress, f.khataNo, f.keshraNo, f.notes, f.allotmentStatus, f.paymentStatus
           ].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
         }
@@ -41620,137 +42519,308 @@
       });
     }
 
-    function buildKhetPartnerBannerHtml(filteredList) {
-      if (activeKhetPartnerFilter === "ALL" || filteredList.length === 0) return "";
-      const first = extractKhetDisplayFields(filteredList[0]);
-      let totDec = 0, totSurvDec = 0, totKatha = 0, totVal = 0, totPaid = 0, totAdj = 0;
-      filteredList.forEach(item => {
+    function buildKhetPartnerGroups(records, masterPartners) {
+      const groupsMap = {};
+      records.forEach(item => {
         const f = extractKhetDisplayFields(item);
-        totDec += f.decimalArea;
-        totSurvDec += f.newDecimalSurvey;
-        totKatha += f.katha;
-        totVal += f.totalLandValue;
-        totPaid += f.amountPaid;
-        totAdj += f.adjustedAmount;
+        if (!f.isAllotted) return;
+        const key = f.partnerName.toLowerCase();
+        if (!groupsMap[key]) {
+          const mp = (masterPartners || []).find(p => p.name.toLowerCase() === key);
+          groupsMap[key] = {
+            partnerId: (mp && mp.id) || f.partnerId || "",
+            partnerName: f.partnerName,
+            aadhaar: (mp && mp.aadhaar) || (f.partnerAadhaar !== "--" ? f.partnerAadhaar : ""),
+            mobile: (mp && mp.mobile) || (f.partnerMobile !== "--" ? f.partnerMobile : ""),
+            address: (mp && mp.address) || (f.partnerAddress !== "--" ? f.partnerAddress : ""),
+            plots: [],
+            totKatha: 0, totDec: 0, totSurvDec: 0, totVal: 0, totPaid: 0, totAdj: 0, totCropProfit: 0
+          };
+        }
+        const g = groupsMap[key];
+        g.plots.push(f);
+        g.totKatha += f.katha;
+        g.totDec += f.decimalArea;
+        g.totSurvDec += f.newDecimalSurvey;
+        g.totVal += f.totalLandValue;
+        g.totPaid += f.amountPaid;
+        g.totAdj += f.adjustedAmount;
+        g.totCropProfit += f.netCropProfit;
       });
-      const netSettled = totPaid + totAdj;
-      const remBal = totVal > 0 ? (totVal - netSettled) : 0;
 
-      return `
-        <div style="background:var(--bg-input); border:1.5px solid rgba(245,158,11,0.5); border-radius:14px; padding:12px 15px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-            <div>
-              <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:#d97706; letter-spacing:0.4px;">
-                <i class="fa-solid fa-id-card-clip"></i> Selected Farming Partner Complete Profile &amp; Account Summary
-              </div>
-              <div style="font-size:1.08rem; font-weight:800; color:var(--text-main); margin-top:2px;">
-                ${first.partnerName} <span style="font-size:0.76rem; color:#10b981; font-weight:700;">(${filteredList.length} Plot${filteredList.length > 1 ? 's' : ''} Assigned)</span>
-              </div>
-            </div>
-            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem;" onclick="setKhetPartnerFilter('ALL')">
-              <i class="fa-solid fa-rotate-left"></i> Show All Partners
-            </button>
-          </div>
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:8px; font-size:0.76rem; background:rgba(16,185,129,0.06); border:1px solid var(--glass-border); padding:10px; border-radius:10px; margin-bottom:8px;">
-            <div><span style="color:var(--text-muted);"><i class="fa-solid fa-id-card" style="color:#0284c7;"></i> Aadhaar No.:</span> <strong style="color:var(--text-main);">${first.partnerAadhaar}</strong></div>
-            <div><span style="color:var(--text-muted);"><i class="fa-solid fa-phone" style="color:#10b981;"></i> Mobile No.:</span> <strong style="color:#10b981;">${first.partnerMobile}</strong></div>
-            <div style="grid-column: span 2;"><span style="color:var(--text-muted);"><i class="fa-solid fa-location-dot" style="color:#7c3aed;"></i> Address:</span> <strong style="color:var(--text-main);">${first.partnerAddress}</strong></div>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.75rem; color:var(--text-main);">
-            <span style="background:rgba(14,165,233,0.08); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px;">Total Decimal: <strong>${Number(totDec.toFixed(2))}</strong> (Survey: <strong>${Number(totSurvDec.toFixed(2))}</strong>)</span>
-            <span style="background:rgba(14,165,233,0.08); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px;">Total Katha: <strong style="color:#0284c7;">${Number(totKatha.toFixed(2))} Katha</strong></span>
-            <span style="background:rgba(14,165,233,0.08); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px;">Total Valuation: <strong style="color:#d97706;">₹${totVal.toLocaleString('en-IN')}</strong></span>
-            <span style="background:rgba(14,165,233,0.08); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px;">Paid: <strong style="color:#10b981;">₹${totPaid.toLocaleString('en-IN')}</strong></span>
-            <span style="background:rgba(14,165,233,0.08); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px;">Adjusted: <strong style="color:#0284c7;">₹${totAdj.toLocaleString('en-IN')}</strong></span>
-            <span style="background:rgba(14,165,233,0.08); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px;">Net Settled: <strong style="color:#10b981;">₹${netSettled.toLocaleString('en-IN')}</strong></span>
-            <span style="background:rgba(14,165,233,0.08); border:1px solid var(--glass-border); padding:4px 10px; border-radius:8px;">Balance: <strong style="color:${remBal > 0 ? '#ef4444' : '#7c3aed'};">₹${remBal.toLocaleString('en-IN')}</strong></span>
-          </div>
+      return Object.values(groupsMap).map(g => {
+        const netSettled = g.totPaid + g.totAdj;
+        const balance = Math.round((g.totVal - netSettled) * 100) / 100;
+        const paymentStatus = computeKhetPaymentStatus(true, g.totVal, g.totPaid, g.totAdj);
+        return { ...g, netSettled, balance, paymentStatus };
+      }).sort((a, b) => a.partnerName.localeCompare(b.partnerName));
+    }
+
+    function renderKhetOverviewKpis(allRecords, masterPartners) {
+      const kpiEl = document.getElementById("khetOverviewKpiStrip");
+      const badgeEl = document.getElementById("khetRecordsBadgeCount");
+      const pCountEl = document.getElementById("khetTabCountPartners");
+      const oCountEl = document.getElementById("khetTabCountOwners");
+
+      let totalKatha = 0, totalDec = 0, totalVal = 0, allottedCount = 0, unallottedCount = 0;
+      let totalPaid = 0, totalAdj = 0, allottedVal = 0;
+      const ownerSet = new Set();
+
+      allRecords.forEach(item => {
+        const f = extractKhetDisplayFields(item);
+        totalKatha += f.katha;
+        totalDec += f.decimalArea;
+        totalVal += f.totalLandValue;
+        if (f.registeredName && f.registeredName !== "--") ownerSet.add(f.registeredName.toLowerCase());
+        if (f.isAllotted) {
+          allottedCount++;
+          allottedVal += f.totalLandValue;
+          totalPaid += f.amountPaid;
+          totalAdj += f.adjustedAmount;
+        } else {
+          unallottedCount++;
+        }
+      });
+
+      const partnerGroups = buildKhetPartnerGroups(allRecords, masterPartners);
+      const paidPartners = partnerGroups.filter(g => g.paymentStatus === "Paid").length;
+      const partialPartners = partnerGroups.filter(g => g.paymentStatus === "Partial").length;
+      const unpaidPartners = partnerGroups.filter(g => g.paymentStatus === "Unpaid").length;
+      const totalSettled = totalPaid + totalAdj;
+      const totalBalance = Math.max(0, Math.round((allottedVal - totalSettled) * 100) / 100);
+
+      if (badgeEl) badgeEl.innerText = allRecords.length;
+      if (pCountEl) pCountEl.innerText = partnerGroups.length;
+      if (oCountEl) oCountEl.innerText = ownerSet.size;
+      if (!kpiEl) return;
+
+      kpiEl.innerHTML = `
+        <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--glass-border); border-left:4px solid #10b981;">
+          <div style="font-size:0.66rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Total Entered Plots</div>
+          <div style="font-size:1.05rem; font-weight:900; color:var(--text-main);">${allRecords.length} Plots</div>
+          <div style="font-size:0.68rem; color:var(--text-muted);"><span style="color:#0284c7; font-weight:700;">${allottedCount} Allotted</span> &bull; <span style="color:#10b981; font-weight:700;">${unallottedCount} Available</span></div>
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--glass-border); border-left:4px solid #0284c7;">
+          <div style="font-size:0.66rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Total Land &amp; Value</div>
+          <div style="font-size:1.05rem; font-weight:900; color:#0284c7;">${Number(totalKatha.toFixed(2))} Katha</div>
+          <div style="font-size:0.68rem; color:var(--text-muted);">${Number(totalDec.toFixed(2))} Dec &bull; <strong style="color:#d97706;">₹${Math.round(totalVal).toLocaleString('en-IN')}</strong></div>
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--glass-border); border-left:4px solid #f59e0b;">
+          <div style="font-size:0.66rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Farming Partners</div>
+          <div style="font-size:1.05rem; font-weight:900; color:#f59e0b;">${partnerGroups.length} Active <span style="font-size:0.7rem; color:var(--text-muted); font-weight:600;">/ ${masterPartners.length} Saved</span></div>
+          <div style="font-size:0.68rem; color:var(--text-muted);"><span style="color:#10b981;">${paidPartners} Paid</span> &bull; <span style="color:#f59e0b;">${partialPartners} Partial</span> &bull; <span style="color:#ef4444;">${unpaidPartners} Unpaid</span></div>
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--glass-border); border-left:4px solid ${totalBalance > 0 ? '#ef4444' : '#10b981'};">
+          <div style="font-size:0.66rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Allotted Settlement</div>
+          <div style="font-size:1.05rem; font-weight:900; color:#10b981;">₹${Math.round(totalSettled).toLocaleString('en-IN')} <span style="font-size:0.68rem; color:var(--text-muted); font-weight:600;">Settled</span></div>
+          <div style="font-size:0.68rem; color:var(--text-muted);">Pending Bal: <strong style="color:${totalBalance > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(totalBalance).toLocaleString('en-IN')}</strong></div>
         </div>
       `;
     }
 
+    // ==================== VIEW 1: PARTNER-WISE (CALCULATED FROM TOTAL ALLOTTED LAND) ====================
+    function buildKhetPartnerWiseHtml(filteredRecords, masterPartners) {
+      const partnerGroups = buildKhetPartnerGroups(filteredRecords, masterPartners);
+      const unallottedPlots = filteredRecords.map(extractKhetDisplayFields).filter(f => !f.isAllotted);
+      const parts = [];
+
+      if (partnerGroups.length === 0 && unallottedPlots.length === 0) {
+        return `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:0.82rem; background:var(--bg-input); border-radius:12px; border:1px dashed rgba(52,211,153,0.35);">No land records found yet. Click <strong>+ Add Land / Plot</strong> to enter your plots once, then allot them to farming partners.</div>`;
+      }
+
+      partnerGroups.forEach(g => {
+        const safePartner = escapeKhetJsAttr(g.partnerName);
+        const plotRows = g.plots.map((f, idx) => {
+          const safeId = escapeKhetJsAttr(f.recId);
+          return `
+            <tr style="border-bottom:1px solid var(--glass-border); font-size:0.73rem;">
+              <td style="padding:6px 8px; color:var(--text-muted);">${idx + 1}</td>
+              <td style="padding:6px 8px; font-weight:700; color:var(--text-main);">${escapeHtml(f.place)}</td>
+              <td style="padding:6px 8px;">${escapeHtml(f.registeredName)}</td>
+              <td style="padding:6px 8px;">${escapeHtml(f.khataNo)} / ${escapeHtml(f.keshraNo)}</td>
+              <td style="padding:6px 8px; text-align:right; color:#10b981; font-weight:800;">${f.katha} Katha</td>
+              <td style="padding:6px 8px; text-align:right;">${f.decimalArea || '--'}</td>
+              <td style="padding:6px 8px; text-align:right;">₹${(f.ratePerKatha || 0).toLocaleString('en-IN')}</td>
+              <td style="padding:6px 8px; text-align:right; color:#d97706; font-weight:800;">₹${Math.round(f.totalLandValue).toLocaleString('en-IN')}</td>
+              <td style="padding:6px 8px; text-align:right;" class="admin-only">
+                <button type="button" class="btn-ledger-action" style="padding:2px 6px; font-size:0.66rem; color:#f59e0b;" onclick="unallotSingleKhetPlot('${safeId}')" title="Unallot Plot"><i class="fa-solid fa-link-slash"></i></button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        parts.push(`
+          <div style="padding:14px 15px; background:var(--bg-input); border:1.5px solid rgba(245,158,11,0.45); border-left:6px solid #f59e0b; border-radius:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong style="font-size:1rem; color:var(--text-main);"><i class="fa-solid fa-user-tie" style="color:#f59e0b;"></i> ${escapeHtml(g.partnerName)}</strong>
+                  <span style="font-size:0.7rem; background:rgba(14,165,233,0.14); color:#0284c7; border:1px solid rgba(14,165,233,0.4); padding:2px 8px; border-radius:999px; font-weight:800;">${g.plots.length} Allotted Plot${g.plots.length === 1 ? '' : 's'}</span>
+                  ${getKhetStatusBadgeHtml(g.paymentStatus)}
+                </div>
+                <div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">
+                  ${g.mobile ? `<i class="fa-solid fa-phone" style="color:#10b981;"></i> <strong>${escapeHtml(g.mobile)}</strong> &nbsp;|&nbsp; ` : ''}
+                  ${g.aadhaar ? `<i class="fa-solid fa-id-card" style="color:#0284c7;"></i> Aadhaar: <strong>${escapeHtml(g.aadhaar)}</strong> &nbsp;|&nbsp; ` : ''}
+                  ${g.address ? `<i class="fa-solid fa-location-dot" style="color:#7c3aed;"></i> ${escapeHtml(g.address)}` : ''}
+                </div>
+              </div>
+              <div class="admin-only" style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-ledger-action" style="padding:5px 10px; font-size:0.71rem; background:rgba(16,185,129,0.16); color:#10b981; border-color:rgba(16,185,129,0.5); font-weight:800;" onclick="openKhetPartnerSettlePanel('${safePartner}')">
+                  <i class="fa-solid fa-indian-rupee-sign"></i> Record Payment / Settle
+                </button>
+                <button type="button" class="btn-ledger-action" style="padding:5px 10px; font-size:0.71rem; background:rgba(14,165,233,0.14); color:#0284c7; border-color:rgba(14,165,233,0.45); font-weight:800;" onclick="openKhetAllotForPartner('${safePartner}')">
+                  <i class="fa-solid fa-handshake"></i> Allot / Edit Plots
+                </button>
+                <button type="button" class="btn-ledger-action edit-btn" style="padding:5px 9px; font-size:0.71rem;" onclick="editKhetMasterPartner('${safePartner}')" title="Edit Partner KYC">
+                  <i class="fa-solid fa-user-pen"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Total-Land Combined Financial Summary Bar -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap:6px; margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(16,185,129,0.06); border:1px solid var(--glass-border); font-size:0.73rem;">
+              <div><span style="color:var(--text-muted); font-size:0.66rem; display:block;">TOTAL LAND</span><strong style="color:#10b981;">${Number(g.totKatha.toFixed(2))} Katha</strong> <span style="color:var(--text-muted); font-size:0.67rem;">(${Number(g.totDec.toFixed(2))} Dec)</span></div>
+              <div><span style="color:var(--text-muted); font-size:0.66rem; display:block;">TOTAL VALUE</span><strong style="color:#d97706;">₹${Math.round(g.totVal).toLocaleString('en-IN')}</strong></div>
+              <div><span style="color:var(--text-muted); font-size:0.66rem; display:block;">TOTAL PAID</span><strong style="color:#10b981;">₹${Math.round(g.totPaid).toLocaleString('en-IN')}</strong></div>
+              <div><span style="color:var(--text-muted); font-size:0.66rem; display:block;">ADJUSTED</span><strong style="color:#0284c7;">₹${Math.round(g.totAdj).toLocaleString('en-IN')}</strong></div>
+              <div><span style="color:var(--text-muted); font-size:0.66rem; display:block;">NET SETTLED</span><strong style="color:#10b981;">₹${Math.round(g.netSettled).toLocaleString('en-IN')}</strong></div>
+              <div><span style="color:var(--text-muted); font-size:0.66rem; display:block;">BALANCE DUE</span><strong style="color:${g.balance > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(g.balance).toLocaleString('en-IN')}</strong></div>
+            </div>
+
+            <!-- Allotted Plots Breakdown Table -->
+            <div style="overflow-x:auto; border-radius:10px; border:1px solid var(--glass-border);">
+              <table style="width:100%; border-collapse:collapse; min-width:660px; text-align:left;">
+                <thead>
+                  <tr style="background:rgba(245,158,11,0.1); font-size:0.67rem; color:#d97706; text-transform:uppercase;">
+                    <th style="padding:6px 8px;">#</th>
+                    <th style="padding:6px 8px;">Place / Mauza</th>
+                    <th style="padding:6px 8px;">Original Owner</th>
+                    <th style="padding:6px 8px;">Khata / Keshra</th>
+                    <th style="padding:6px 8px; text-align:right;">Katha</th>
+                    <th style="padding:6px 8px; text-align:right;">Decimal</th>
+                    <th style="padding:6px 8px; text-align:right;">Rate/Katha</th>
+                    <th style="padding:6px 8px; text-align:right;">Plot Value</th>
+                    <th style="padding:6px 8px; text-align:right;" class="admin-only">Unallot</th>
+                  </tr>
+                </thead>
+                <tbody>${plotRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `);
+      });
+
+      if (unallottedPlots.length > 0) {
+        const unKatha = unallottedPlots.reduce((s, f) => s + f.katha, 0);
+        const unVal = unallottedPlots.reduce((s, f) => s + f.totalLandValue, 0);
+        parts.push(`
+          <div style="padding:13px 15px; background:var(--bg-input); border:1.5px dashed rgba(16,185,129,0.5); border-radius:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <strong style="color:#10b981; font-size:0.92rem;"><i class="fa-solid fa-seedling"></i> Unallotted / Available Plots Ready for Allotment (${unallottedPlots.length})</strong>
+                <div style="font-size:0.72rem; color:var(--text-muted);">Total Available: <strong>${Number(unKatha.toFixed(2))} Katha</strong> &bull; Value: <strong>₹${Math.round(unVal).toLocaleString('en-IN')}</strong></div>
+              </div>
+              <button type="button" class="btn-ledger-action admin-only" style="padding:5px 11px; font-size:0.72rem; background:#0284c7; color:#fff; border-color:#0284c7; font-weight:800;" onclick="openKhetAllotForPartner('')">
+                <i class="fa-solid fa-handshake"></i> Allot Available Plots
+              </button>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap:8px;">
+              ${unallottedPlots.map(f => {
+                const safeId = escapeKhetJsAttr(f.recId);
+                return `
+                  <div style="padding:8px 10px; border-radius:10px; background:rgba(16,185,129,0.06); border:1px solid var(--glass-border); font-size:0.73rem;">
+                    <div style="display:flex; justify-content:space-between; gap:6px;">
+                      <strong style="color:var(--text-main);">${escapeHtml(f.place)}</strong>
+                      <span style="color:#10b981; font-weight:800;">${f.katha} Katha</span>
+                    </div>
+                    <div style="font-size:0.68rem; color:var(--text-muted);">Owner: ${escapeHtml(f.registeredName)} &bull; Khata ${escapeHtml(f.khataNo)} / Keshra ${escapeHtml(f.keshraNo)}</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                      <span style="color:#d97706; font-weight:800;">₹${Math.round(f.totalLandValue).toLocaleString('en-IN')}</span>
+                      <div class="admin-only" style="display:flex; gap:4px;">
+                        <button type="button" class="btn-ledger-action" style="padding:2px 7px; font-size:0.66rem; color:#0284c7;" onclick="openKhetAllotForPartner('', '${safeId}')">Allot</button>
+                        <button type="button" class="btn-ledger-action edit-btn" style="padding:2px 7px; font-size:0.66rem;" onclick="editKhetRecord('${safeId}', false)"><i class="fa-solid fa-pen"></i></button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `);
+      }
+
+      return parts.join("");
+    }
+
+    // ==================== VIEW 2: LAND-WISE (ALL ENTERED PLOTS — CARDS OR TABLE) ====================
     function buildKhetMasterTableHtml(filteredList) {
       let sumDec = 0, sumSurv = 0, sumKatha = 0, sumVal = 0, sumPaid = 0, sumAdj = 0;
       const rowsHtml = filteredList.map((item, idx) => {
         const f = extractKhetDisplayFields(item);
-        const safeId = String(f.recId).replace(/'/g, "\\'");
-        sumDec += f.decimalArea;
-        sumSurv += f.newDecimalSurvey;
-        sumKatha += f.katha;
-        sumVal += f.totalLandValue;
-        sumPaid += f.amountPaid;
-        sumAdj += f.adjustedAmount;
-
+        const safeId = escapeKhetJsAttr(f.recId);
+        sumDec += f.decimalArea; sumSurv += f.newDecimalSurvey; sumKatha += f.katha;
+        sumVal += f.totalLandValue; sumPaid += f.amountPaid; sumAdj += f.adjustedAmount;
         return `
-          <tr style="border-bottom:1px solid var(--glass-border); font-size:0.75rem; color:var(--text-main);">
-            <td style="padding:8px 10px; color:var(--text-muted);">${idx + 1}</td>
-            <td style="padding:8px 10px; font-weight:700; color:var(--text-main);">${f.registeredName}</td>
-            <td style="padding:8px 10px; color:#0284c7; font-weight:700;">${f.place}</td>
-            <td style="padding:8px 10px;">${f.khataNo}</td>
-            <td style="padding:8px 10px;">${f.keshraNo}</td>
-            <td style="padding:8px 10px; text-align:right;">${f.decimalArea || '--'}</td>
-            <td style="padding:8px 10px; text-align:right; color:#7c3aed; font-weight:700;">${f.newDecimalSurvey || '--'}</td>
-            <td style="padding:8px 10px; text-align:right; color:#10b981; font-weight:800;">${f.katha || '--'}</td>
-            <td style="padding:8px 10px; text-align:right;">${f.ratePerKatha ? '₹' + f.ratePerKatha.toLocaleString('en-IN') : '--'}</td>
-            <td style="padding:8px 10px; text-align:right; font-weight:800; color:#d97706;">${f.totalLandValue ? '₹' + f.totalLandValue.toLocaleString('en-IN') : '--'}</td>
-            <td style="padding:8px 10px;">
-              <div style="font-weight:800; color:#d97706;">${f.partnerName}</div>
-              <div style="font-size:0.68rem; color:var(--text-muted);">Aadhaar: ${f.partnerAadhaar} | Mob: ${f.partnerMobile}</div>
-              <div style="font-size:0.68rem; color:var(--text-muted);">${f.partnerAddress !== '--' ? f.partnerAddress : ''}</div>
-            </td>
-            <td style="padding:8px 10px; text-align:right; color:#10b981; font-weight:800;">₹${f.amountPaid.toLocaleString('en-IN')}</td>
-            <td style="padding:8px 10px; text-align:right; color:#0284c7; font-weight:800;">₹${f.adjustedAmount.toLocaleString('en-IN')}</td>
-            <td style="padding:8px 10px; text-align:right; color:${f.remainingBalance > 0 ? '#ef4444' : '#7c3aed'}; font-weight:800;">₹${f.remainingBalance.toLocaleString('en-IN')}</td>
-            <td style="padding:8px 10px;">${f.paymentDate}</td>
-            <td style="padding:8px 10px;" class="admin-only">
+          <tr style="border-bottom:1px solid var(--glass-border); font-size:0.74rem; color:var(--text-main);">
+            <td style="padding:8px 9px; color:var(--text-muted);">${idx + 1}</td>
+            <td style="padding:8px 9px; font-weight:700;">${escapeHtml(f.registeredName)}</td>
+            <td style="padding:8px 9px; color:#0284c7; font-weight:700;">${escapeHtml(f.place)}</td>
+            <td style="padding:8px 9px;">${escapeHtml(f.khataNo)} / ${escapeHtml(f.keshraNo)}</td>
+            <td style="padding:8px 9px; text-align:right;">${f.decimalArea || '--'} <span style="color:#7c3aed;">(${f.newDecimalSurvey || '--'})</span></td>
+            <td style="padding:8px 9px; text-align:right; color:#10b981; font-weight:800;">${f.katha || '--'}</td>
+            <td style="padding:8px 9px; text-align:right;">${f.ratePerKatha ? '₹' + f.ratePerKatha.toLocaleString('en-IN') : '--'}</td>
+            <td style="padding:8px 9px; text-align:right; font-weight:800; color:#d97706;">${f.totalLandValue ? '₹' + Math.round(f.totalLandValue).toLocaleString('en-IN') : '--'}</td>
+            <td style="padding:8px 9px;">${f.isAllotted ? `<strong style="color:#f59e0b;">${escapeHtml(f.partnerName)}</strong>` : `<span style="color:#10b981; font-weight:700;">Available</span>`}</td>
+            <td style="padding:8px 9px;">${getKhetStatusBadgeHtml(f.paymentStatus)}</td>
+            <td style="padding:8px 9px; text-align:right; color:#10b981; font-weight:800;">₹${Math.round(f.amountPaid).toLocaleString('en-IN')}</td>
+            <td style="padding:8px 9px; text-align:right; color:#0284c7; font-weight:800;">₹${Math.round(f.adjustedAmount).toLocaleString('en-IN')}</td>
+            <td style="padding:8px 9px; text-align:right; color:${f.remainingBalance > 0 ? '#ef4444' : '#10b981'}; font-weight:800;">₹${Math.round(f.remainingBalance).toLocaleString('en-IN')}</td>
+            <td style="padding:8px 9px;" class="admin-only">
               <div style="display:flex; gap:4px;">
-                <button type="button" class="btn-ledger-action edit-btn" style="padding:3px 7px; font-size:0.68rem;" onclick="editKhetRecord('${safeId}', true)"><i class="fa-solid fa-pen"></i></button>
-                <button type="button" class="btn-ledger-action" style="padding:3px 7px; font-size:0.68rem; color:var(--accent-red);" onclick="deleteKhetRecord('${safeId}')"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" class="btn-ledger-action" style="padding:3px 6px; font-size:0.68rem; color:#0284c7;" onclick="openKhetAllotForPartner('${escapeKhetJsAttr(f.isAllotted ? f.partnerName : '')}', '${safeId}')" title="Allot / Reassign"><i class="fa-solid fa-handshake"></i></button>
+                <button type="button" class="btn-ledger-action edit-btn" style="padding:3px 6px; font-size:0.68rem;" onclick="editKhetRecord('${safeId}', false)" title="Edit Plot"><i class="fa-solid fa-pen"></i></button>
+                <button type="button" class="btn-ledger-action" style="padding:3px 6px; font-size:0.68rem; color:var(--accent-red);" onclick="deleteKhetRecord('${safeId}')" title="Delete Plot"><i class="fa-solid fa-trash"></i></button>
               </div>
             </td>
           </tr>
         `;
       }).join("");
 
-      const sumBal = sumVal > 0 ? (sumVal - (sumPaid + sumAdj)) : 0;
-
+      const sumBal = Math.max(0, Math.round((sumVal - (sumPaid + sumAdj)) * 100) / 100);
       return `
-        <div style="grid-column: 1 / -1; width:100%; overflow-x:auto; background:var(--bg-input); border:1px solid var(--glass-border); border-radius:14px;">
-          <table style="width:100%; border-collapse:collapse; min-width:1100px; text-align:left;">
+        <div style="width:100%; overflow-x:auto; background:var(--bg-input); border:1px solid var(--glass-border); border-radius:14px;">
+          <table style="width:100%; border-collapse:collapse; min-width:1060px; text-align:left;">
             <thead>
-              <tr style="background:rgba(16,185,129,0.14); color:#10b981; font-size:0.71rem; text-transform:uppercase; letter-spacing:0.4px;">
-                <th style="padding:9px 10px;">#</th>
-                <th style="padding:9px 10px;">Registered Name</th>
-                <th style="padding:9px 10px;">Place</th>
-                <th style="padding:9px 10px;">Khata No</th>
-                <th style="padding:9px 10px;">Keshra No</th>
-                <th style="padding:9px 10px; text-align:right;">Decimal</th>
-                <th style="padding:9px 10px; text-align:right;">New Survey Dec</th>
-                <th style="padding:9px 10px; text-align:right;">Katha</th>
-                <th style="padding:9px 10px; text-align:right;">Rate/Katha</th>
-                <th style="padding:9px 10px; text-align:right;">Total Value</th>
-                <th style="padding:9px 10px;">Partner KYC (Name, Aadhaar, Mob, Address)</th>
-                <th style="padding:9px 10px; text-align:right;">Paid (₹)</th>
-                <th style="padding:9px 10px; text-align:right;">Adjusted (₹)</th>
-                <th style="padding:9px 10px; text-align:right;">Balance (₹)</th>
-                <th style="padding:9px 10px;">Date</th>
-                <th style="padding:9px 10px;" class="admin-only">Action</th>
+              <tr style="background:rgba(16,185,129,0.14); color:#10b981; font-size:0.69rem; text-transform:uppercase;">
+                <th style="padding:9px;">#</th>
+                <th style="padding:9px;">Original Owner</th>
+                <th style="padding:9px;">Place / Mauza</th>
+                <th style="padding:9px;">Khata / Keshra</th>
+                <th style="padding:9px; text-align:right;">Dec (Survey)</th>
+                <th style="padding:9px; text-align:right;">Katha</th>
+                <th style="padding:9px; text-align:right;">Rate/Katha</th>
+                <th style="padding:9px; text-align:right;">Plot Value</th>
+                <th style="padding:9px;">Allotted Partner</th>
+                <th style="padding:9px;">Status</th>
+                <th style="padding:9px; text-align:right;">Paid</th>
+                <th style="padding:9px; text-align:right;">Adjusted</th>
+                <th style="padding:9px; text-align:right;">Balance</th>
+                <th style="padding:9px;" class="admin-only">Actions</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
             <tfoot>
-              <tr style="background:rgba(16,185,129,0.08); font-weight:800; font-size:0.76rem; border-top:2px solid rgba(16,185,129,0.4); color:var(--text-main);">
-                <td colspan="5" style="padding:9px 10px; color:#10b981;">TOTAL (${filteredList.length} Plots)</td>
-                <td style="padding:9px 10px; text-align:right;">${Number(sumDec.toFixed(2))}</td>
-                <td style="padding:9px 10px; text-align:right; color:#7c3aed;">${Number(sumSurv.toFixed(2))}</td>
-                <td style="padding:9px 10px; text-align:right; color:#10b981;">${Number(sumKatha.toFixed(2))}</td>
-                <td style="padding:9px 10px;"></td>
-                <td style="padding:9px 10px; text-align:right; color:#d97706;">₹${sumVal.toLocaleString('en-IN')}</td>
-                <td style="padding:9px 10px;"></td>
-                <td style="padding:9px 10px; text-align:right; color:#10b981;">₹${sumPaid.toLocaleString('en-IN')}</td>
-                <td style="padding:9px 10px; text-align:right; color:#0284c7;">₹${sumAdj.toLocaleString('en-IN')}</td>
-                <td style="padding:9px 10px; text-align:right; color:${sumBal > 0 ? '#ef4444' : '#7c3aed'};">₹${sumBal.toLocaleString('en-IN')}</td>
+              <tr style="background:rgba(16,185,129,0.08); font-weight:800; font-size:0.75rem; border-top:2px solid rgba(16,185,129,0.4);">
+                <td colspan="4" style="padding:9px; color:#10b981;">TOTAL (${filteredList.length} Plots)</td>
+                <td style="padding:9px; text-align:right;">${Number(sumDec.toFixed(2))} (${Number(sumSurv.toFixed(2))})</td>
+                <td style="padding:9px; text-align:right; color:#10b981;">${Number(sumKatha.toFixed(2))}</td>
+                <td></td>
+                <td style="padding:9px; text-align:right; color:#d97706;">₹${Math.round(sumVal).toLocaleString('en-IN')}</td>
                 <td colspan="2"></td>
+                <td style="padding:9px; text-align:right; color:#10b981;">₹${Math.round(sumPaid).toLocaleString('en-IN')}</td>
+                <td style="padding:9px; text-align:right; color:#0284c7;">₹${Math.round(sumAdj).toLocaleString('en-IN')}</td>
+                <td style="padding:9px; text-align:right; color:${sumBal > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(sumBal).toLocaleString('en-IN')}</td>
+                <td class="admin-only"></td>
               </tr>
             </tfoot>
           </table>
@@ -41758,104 +42828,249 @@
       `;
     }
 
-    function renderHomeKhetSection() {
-      if (activeRole === "Manager" && !hasManagerPermission("khet")) {
-        return;
-      }
-      populateKhetPartnerFilterAndQuickFill();
-    }
-
-    function renderKhetRecordsList() {
-      const container = document.getElementById("khetRecordsList");
-      const bannerEl = document.getElementById("khetModalPartnerBanner");
-      const badgeEl = document.getElementById("khetRecordsBadgeCount");
-      const allRecords = getStoredKhetRecords();
-      if (badgeEl) badgeEl.innerText = allRecords.length;
-      if (!container) return;
-
-      populateKhetPartnerFilterAndQuickFill();
-      renderKhetMalguzariAlertBanner();
-      const filteredList = getFilteredKhetList();
-
-      if (bannerEl) {
-        const bHtml = buildKhetPartnerBannerHtml(filteredList);
-        bannerEl.innerHTML = bHtml;
-        bannerEl.style.display = bHtml ? "block" : "none";
-      }
-
+    function buildKhetLandWiseHtml(filteredList) {
       if (filteredList.length === 0) {
-        container.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.82rem; background:var(--bg-input); border-radius:12px; border:1px dashed rgba(52,211,153,0.3);">No Khet records found for the selected partner/search filter.</div>`;
-        return;
+        return `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:0.82rem; background:var(--bg-input); border-radius:12px; border:1px dashed rgba(52,211,153,0.35);">No land plots match the current filter.</div>`;
       }
+      if (activeKhetViewMode === "table") return buildKhetMasterTableHtml(filteredList);
 
-      if (activeKhetViewMode === "table") {
-        container.innerHTML = buildKhetMasterTableHtml(filteredList);
-        return;
-      }
-
-      container.innerHTML = filteredList.map(item => {
+      return filteredList.map(item => {
         const f = extractKhetDisplayFields(item);
-        const safeId = String(f.recId).replace(/'/g, "\\'");
-        const safePartner = String(f.partnerName).replace(/'/g, "\\'");
-
+        const safeId = escapeKhetJsAttr(f.recId);
+        const safePartner = escapeKhetJsAttr(f.isAllotted ? f.partnerName : "");
         const docsBadges = [];
-        if (f.docKewala) docsBadges.push(`<span class="btn-ledger-action" style="padding:2px 8px; font-size:0.66rem; color:#38bdf8;"><i class="fa-solid fa-file-contract"></i> Kewala: ${f.docKewala}</span>`);
-        if (f.docKhatiyan) docsBadges.push(`<span class="btn-ledger-action" style="padding:2px 8px; font-size:0.66rem; color:#a855f7;"><i class="fa-solid fa-scroll"></i> Khatiyan: ${f.docKhatiyan}</span>`);
-        if (f.docRasid) docsBadges.push(`<span class="btn-ledger-action" style="padding:2px 8px; font-size:0.66rem; color:#10b981;"><i class="fa-solid fa-receipt"></i> Rasid: ${f.docRasid}</span>`);
-        if (f.docPlotMap) docsBadges.push(`<span class="btn-ledger-action" style="padding:2px 8px; font-size:0.66rem; color:#f59e0b;"><i class="fa-solid fa-map"></i> Map: ${f.docPlotMap}</span>`);
+        [
+          { url: f.docKewala, label: "Kewala", icon: "fa-file-contract", color: "#38bdf8" },
+          { url: f.docKhatiyan, label: "Khatiyan", icon: "fa-scroll", color: "#a855f7" },
+          { url: f.docRasid, label: "Rasid", icon: "fa-receipt", color: "#10b981" },
+          { url: f.docPlotMap, label: "Map", icon: "fa-map", color: "#f59e0b" }
+        ].forEach(d => {
+          const cleanUrl = safeKhetDocLink(d.url);
+          if (cleanUrl) {
+            docsBadges.push(`<a href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ledger-action" style="padding:2px 8px; font-size:0.66rem; color:${d.color}; text-decoration:none;"><i class="fa-solid ${d.icon}"></i> ${d.label}</a>`);
+          }
+        });
 
         return `
-          <div style="padding:14px 16px; background:var(--bg-input); color:var(--text-main); border:1.5px solid rgba(16,185,129,0.45); border-left:6px solid #10b981; border-radius:16px;">
+          <div style="padding:13px 15px; background:var(--bg-input); color:var(--text-main); border:1.5px solid ${f.isAllotted ? 'rgba(16,185,129,0.45)' : 'rgba(148,163,184,0.45)'}; border-left:6px solid ${f.isAllotted ? '#10b981' : '#64748b'}; border-radius:14px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
               <div style="flex:1; min-width:240px;">
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <strong style="font-size:0.98rem; color:var(--text-main);"><i class="fa-solid fa-seedling" style="color:#10b981;"></i> ${f.place}</strong>
-                  <span style="font-size:0.7rem; background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.4); padding:2px 9px; border-radius:10px; font-weight:800;">Reg: ${f.registeredName}</span>
-                  <span style="font-size:0.7rem; background:rgba(245,158,11,0.12); color:#d97706; border:1px solid rgba(245,158,11,0.4); padding:2px 9px; border-radius:10px; font-weight:800;">Khata: ${f.khataNo} | Keshra: ${f.keshraNo}</span>
-                  <span style="font-size:0.7rem; background:rgba(14,165,233,0.12); color:#0284c7; border:1px solid rgba(14,165,233,0.4); padding:2px 9px; border-radius:10px; font-weight:800;">${f.bighaLabel} ${f.ratePerKatha ? '@ ₹' + f.ratePerKatha.toLocaleString('en-IN') + '/Katha' : ''}</span>
-                  <span style="font-size:0.68rem; background:rgba(168,85,247,0.12); color:#c084fc; border:1px solid rgba(168,85,247,0.35); padding:2px 8px; border-radius:10px; font-weight:800;">Dakhil-Kharij: ${f.mutationStatus.split(' ')[0]} | Malguzari: ${f.malguzariYear}</span>
+                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                  <strong style="font-size:0.96rem;"><i class="fa-solid fa-seedling" style="color:#10b981;"></i> ${escapeHtml(f.place)}</strong>
+                  <span style="font-size:0.69rem; background:rgba(168,85,247,0.12); color:#a855f7; border:1px solid rgba(168,85,247,0.35); padding:2px 8px; border-radius:999px; font-weight:800;">Owner: ${escapeHtml(f.registeredName)}</span>
+                  <span style="font-size:0.69rem; background:rgba(245,158,11,0.12); color:#d97706; border:1px solid rgba(245,158,11,0.35); padding:2px 8px; border-radius:999px; font-weight:800;">Khata ${escapeHtml(f.khataNo)} | Keshra ${escapeHtml(f.keshraNo)}</span>
+                  <span style="font-size:0.69rem; background:rgba(14,165,233,0.12); color:#0284c7; border:1px solid rgba(14,165,233,0.35); padding:2px 8px; border-radius:999px; font-weight:800;">${escapeHtml(f.bighaLabel)}${f.ratePerKatha ? ' @ ₹' + f.ratePerKatha.toLocaleString('en-IN') + '/Katha' : ''}</span>
+                  ${getKhetStatusBadgeHtml(f.paymentStatus)}
                 </div>
-
-                <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px; display:flex; flex-wrap:wrap; gap:12px;">
-                  <span>Orig Decimal: <strong style="color:#0284c7;">${f.decimalArea || '--'}</strong></span>
-                  <span>New Survey Decimal: <strong style="color:#7c3aed;">${f.newDecimalSurvey || '--'}</strong></span>
-                  <span>Total Land Value: <strong style="color:#d97706;">${f.totalLandValue ? '₹' + f.totalLandValue.toLocaleString('en-IN') : '--'}</strong></span>
-                  ${f.cropSeason ? `<span>Crop: <strong style="color:#10b981;">${f.cropSeason}</strong> (${f.bataiType || 'Batai'})</span>` : ''}
-                  ${f.netCropProfit > 0 ? `<span>Net Harvest Share: <strong style="color:#10b981;">+₹${f.netCropProfit.toLocaleString('en-IN')}</strong></span>` : ''}
+                <div style="font-size:0.73rem; color:var(--text-muted); margin-top:6px; display:flex; flex-wrap:wrap; gap:12px;">
+                  <span>Decimal: <strong style="color:#0284c7;">${f.decimalArea || '--'}</strong></span>
+                  <span>Survey Dec: <strong style="color:#7c3aed;">${f.newDecimalSurvey || '--'}</strong></span>
+                  <span>Plot Value: <strong style="color:#d97706;">₹${Math.round(f.totalLandValue).toLocaleString('en-IN')}</strong></span>
+                  <span>Mutation: <strong>${escapeHtml(f.mutationStatus.split(' ')[0])}</strong></span>
+                  <span>Malguzari: <strong>${escapeHtml(f.malguzariYear)}</strong></span>
+                  ${f.jamabandiNo !== '--' ? `<span>Jamabandi: <strong>${escapeHtml(f.jamabandiNo)}</strong></span>` : ''}
                 </div>
-
-                <div style="font-size:0.74rem; color:var(--text-main); margin-top:6px; background:rgba(245,158,11,0.08); padding:7px 11px; border-radius:10px; border:1px solid rgba(245,158,11,0.35);">
-                  <i class="fa-solid fa-user-check" style="color:#d97706;"></i> <strong style="color:#d97706;">Partner: ${f.partnerName}</strong>
-                  &nbsp;|&nbsp; Aadhaar: <strong style="color:#0284c7;">${f.partnerAadhaar}</strong>
-                  &nbsp;|&nbsp; Mob: <strong style="color:#10b981;">${f.partnerMobile}</strong>
-                  &nbsp;|&nbsp; Addr: <span>${f.partnerAddress}</span>
-                  ${f.partnerName !== '--' ? `<button type="button" onclick="setKhetPartnerFilter('${safePartner}')" style="margin-left:6px; background:#d97706; color:#fff; border:none; border-radius:6px; padding:2px 8px; font-size:0.65rem; font-weight:800; cursor:pointer;">Filter Partner</button>` : ''}
+                <div style="font-size:0.73rem; margin-top:6px; padding:6px 10px; border-radius:9px; background:${f.isAllotted ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.06)'}; border:1px solid ${f.isAllotted ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.3)'};">
+                  ${f.isAllotted
+                    ? `<i class="fa-solid fa-user-check" style="color:#d97706;"></i> Allotted to <strong style="color:#d97706;">${escapeHtml(f.partnerName)}</strong> &nbsp;|&nbsp; Paid: <strong style="color:#10b981;">₹${Math.round(f.amountPaid).toLocaleString('en-IN')}</strong> &nbsp;|&nbsp; Adj: <strong style="color:#0284c7;">₹${Math.round(f.adjustedAmount).toLocaleString('en-IN')}</strong> &nbsp;|&nbsp; Bal: <strong style="color:${f.remainingBalance > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(f.remainingBalance).toLocaleString('en-IN')}</strong>`
+                    : `<i class="fa-regular fa-circle-check" style="color:#10b981;"></i> <strong style="color:#10b981;">Unallotted / Available</strong> — Select this plot in <strong>Allot Land to Partner</strong> anytime.`}
                 </div>
-
-                <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px; display:flex; flex-wrap:wrap; gap:12px;">
-                  <span>Paid: <strong style="color:#10b981;">₹${f.amountPaid.toLocaleString('en-IN')}</strong></span>
-                  <span>Adjusted: <strong style="color:#0284c7;">₹${f.adjustedAmount.toLocaleString('en-IN')}</strong></span>
-                  <span>Net Settled: <strong style="color:#10b981;">₹${f.netSettled.toLocaleString('en-IN')}</strong></span>
-                  <span>Balance: <strong style="color:${f.remainingBalance > 0 ? '#ef4444' : '#7c3aed'};">₹${f.remainingBalance.toLocaleString('en-IN')}</strong></span>
-                  <span>Date: <strong style="color:var(--text-main);">${f.paymentDate}</strong></span>
-                  ${f.jamabandiNo && f.jamabandiNo !== '--' ? `<span>Jamabandi: <strong>${f.jamabandiNo}</strong></span>` : ''}
-                  ${f.notes ? `<span>Notes: <em>${f.notes}</em></span>` : ''}
-                </div>
+                ${f.notes ? `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:4px;">Notes: <em>${escapeHtml(f.notes)}</em></div>` : ''}
                 ${docsBadges.length > 0 ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${docsBadges.join('')}</div>` : ''}
               </div>
-
-              <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                <button type="button" class="btn-ledger-action edit-btn admin-only" onclick="editKhetRecord('${safeId}')">
-                  <i class="fa-solid fa-pen-to-square"></i> Edit
+              <div class="admin-only" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex-shrink:0;">
+                <button type="button" class="btn-ledger-action" style="padding:4px 9px; font-size:0.71rem; color:#0284c7; font-weight:800;" onclick="openKhetAllotForPartner('${safePartner}', '${safeId}')">
+                  <i class="fa-solid fa-handshake"></i> ${f.isAllotted ? 'Reassign' : 'Allot'}
                 </button>
-                <button type="button" class="btn-ledger-action admin-only" style="color:var(--accent-red);" onclick="deleteKhetRecord('${safeId}')">
-                  <i class="fa-solid fa-trash-can"></i>
-                </button>
+                ${f.isAllotted ? `<button type="button" class="btn-ledger-action" style="padding:4px 8px; font-size:0.71rem; color:#f59e0b;" onclick="unallotSingleKhetPlot('${safeId}')" title="Unallot Plot"><i class="fa-solid fa-link-slash"></i></button>` : ''}
+                <button type="button" class="btn-ledger-action edit-btn" style="padding:4px 9px; font-size:0.71rem;" onclick="editKhetRecord('${safeId}', false)"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+                <button type="button" class="btn-ledger-action" style="padding:4px 8px; font-size:0.71rem; color:var(--accent-red);" onclick="deleteKhetRecord('${safeId}')"><i class="fa-solid fa-trash-can"></i></button>
               </div>
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    // ==================== VIEW 3: ORIGINAL LAND OWNER-WISE ====================
+    function buildKhetOwnerWiseHtml(filteredList) {
+      if (filteredList.length === 0) {
+        return `<div style="text-align:center; padding:24px; color:var(--text-muted); font-size:0.82rem; background:var(--bg-input); border-radius:12px; border:1px dashed rgba(168,85,247,0.35);">No land plots found for this filter.</div>`;
+      }
+      const ownerMap = {};
+      filteredList.forEach(item => {
+        const f = extractKhetDisplayFields(item);
+        const owner = f.registeredName && f.registeredName !== "--" ? f.registeredName.trim() : "Unassigned Original Owner";
+        const key = owner.toLowerCase();
+        if (!ownerMap[key]) {
+          ownerMap[key] = { ownerName: owner, plots: [], totKatha: 0, totDec: 0, totVal: 0, totPaid: 0, totAdj: 0, allottedCount: 0, unallottedCount: 0 };
+        }
+        const g = ownerMap[key];
+        g.plots.push(f);
+        g.totKatha += f.katha;
+        g.totDec += f.decimalArea;
+        g.totVal += f.totalLandValue;
+        g.totPaid += f.amountPaid;
+        g.totAdj += f.adjustedAmount;
+        if (f.isAllotted) g.allottedCount++; else g.unallottedCount++;
+      });
+
+      const groups = Object.values(ownerMap).sort((a, b) => a.ownerName.localeCompare(b.ownerName));
+      return groups.map(g => {
+        const settled = g.totPaid + g.totAdj;
+        const allottedVal = g.plots.filter(p => p.isAllotted).reduce((s, p) => s + p.totalLandValue, 0);
+        const bal = Math.max(0, Math.round((allottedVal - settled) * 100) / 100);
+        const rows = g.plots.map((f, idx) => `
+          <tr style="border-bottom:1px solid var(--glass-border); font-size:0.73rem;">
+            <td style="padding:6px 8px; color:var(--text-muted);">${idx + 1}</td>
+            <td style="padding:6px 8px; font-weight:700;">${escapeHtml(f.place)}</td>
+            <td style="padding:6px 8px;">${escapeHtml(f.khataNo)} / ${escapeHtml(f.keshraNo)}</td>
+            <td style="padding:6px 8px; text-align:right; color:#10b981; font-weight:800;">${f.katha} Katha</td>
+            <td style="padding:6px 8px; text-align:right;">₹${Math.round(f.totalLandValue).toLocaleString('en-IN')}</td>
+            <td style="padding:6px 8px;">${f.isAllotted ? `<strong style="color:#f59e0b;">${escapeHtml(f.partnerName)}</strong>` : `<span style="color:#10b981;">Available</span>`}</td>
+            <td style="padding:6px 8px;">${getKhetStatusBadgeHtml(f.paymentStatus)}</td>
+            <td style="padding:6px 8px; text-align:right;">₹${Math.round(f.netSettled).toLocaleString('en-IN')}</td>
+          </tr>
+        `).join("");
+
+        return `
+          <div style="padding:14px 15px; background:var(--bg-input); border:1.5px solid rgba(168,85,247,0.45); border-left:6px solid #a855f7; border-radius:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <strong style="font-size:0.98rem; color:var(--text-main);"><i class="fa-solid fa-file-signature" style="color:#a855f7;"></i> ${escapeHtml(g.ownerName)}</strong>
+                <span style="margin-left:6px; font-size:0.7rem; background:rgba(168,85,247,0.14); color:#a855f7; padding:2px 8px; border-radius:999px; font-weight:800;">${g.plots.length} Plot${g.plots.length === 1 ? '' : 's'} (${g.allottedCount} Allotted, ${g.unallottedCount} Available)</span>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.73rem;">
+                <span>Total: <strong style="color:#10b981;">${Number(g.totKatha.toFixed(2))} Katha</strong> (${Number(g.totDec.toFixed(2))} Dec)</span>
+                <span>Value: <strong style="color:#d97706;">₹${Math.round(g.totVal).toLocaleString('en-IN')}</strong></span>
+                <span>Settled: <strong style="color:#10b981;">₹${Math.round(settled).toLocaleString('en-IN')}</strong></span>
+                <span>Pending: <strong style="color:${bal > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(bal).toLocaleString('en-IN')}</strong></span>
+              </div>
+            </div>
+            <div style="overflow-x:auto; border-radius:10px; border:1px solid var(--glass-border);">
+              <table style="width:100%; border-collapse:collapse; min-width:620px; text-align:left;">
+                <thead>
+                  <tr style="background:rgba(168,85,247,0.1); font-size:0.67rem; color:#a855f7; text-transform:uppercase;">
+                    <th style="padding:6px 8px;">#</th>
+                    <th style="padding:6px 8px;">Place / Mauza</th>
+                    <th style="padding:6px 8px;">Khata / Keshra</th>
+                    <th style="padding:6px 8px; text-align:right;">Katha</th>
+                    <th style="padding:6px 8px; text-align:right;">Plot Value</th>
+                    <th style="padding:6px 8px;">Allotted Partner</th>
+                    <th style="padding:6px 8px;">Payment Status</th>
+                    <th style="padding:6px 8px; text-align:right;">Settled</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== VIEW 4: PAID / NOT PAID-WISE ====================
+    function renderKhetPaymentControls(filteredRecords, masterPartners) {
+      const ctrl = document.getElementById("khetPaymentViewControls");
+      if (!ctrl) return;
+      const partnerGroups = buildKhetPartnerGroups(filteredRecords, masterPartners);
+      const plots = filteredRecords.map(extractKhetDisplayFields);
+
+      const items = activeKhetPaymentScope === "partners" ? partnerGroups : plots;
+      const cntPaid = items.filter(x => x.paymentStatus === "Paid").length;
+      const cntPartial = items.filter(x => x.paymentStatus === "Partial").length;
+      const cntUnpaid = items.filter(x => x.paymentStatus === "Unpaid").length;
+      const cntUnallotted = plots.filter(x => !x.isAllotted).length;
+
+      const chipStyle = (key, activeColor) => activeKhetPaymentFilter === key
+        ? `background:${activeColor}; color:#fff; border-color:${activeColor}; font-weight:800;`
+        : `background:var(--bg-input); color:var(--text-main); border-color:var(--glass-border);`;
+
+      ctrl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:9px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--glass-border);">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem; ${chipStyle('ALL', '#0284c7')}" onclick="setKhetPaymentFilter('ALL')">All (${items.length})</button>
+            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem; ${chipStyle('Paid', '#10b981')}" onclick="setKhetPaymentFilter('Paid')"><i class="fa-solid fa-circle-check"></i> Paid (${cntPaid})</button>
+            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem; ${chipStyle('Partial', '#f59e0b')}" onclick="setKhetPaymentFilter('Partial')"><i class="fa-solid fa-clock"></i> Partial (${cntPartial})</button>
+            <button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem; ${chipStyle('Unpaid', '#ef4444')}" onclick="setKhetPaymentFilter('Unpaid')"><i class="fa-solid fa-circle-exclamation"></i> Not Paid (${cntUnpaid})</button>
+            ${activeKhetPaymentScope === "plots" ? `<button type="button" class="btn-ledger-action" style="padding:4px 10px; font-size:0.72rem; ${chipStyle('Unallotted', '#64748b')}" onclick="setKhetPaymentFilter('Unallotted')">Unallotted (${cntUnallotted})</button>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <span style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">Group By:</span>
+            <button type="button" class="btn-ledger-action" style="padding:4px 9px; font-size:0.71rem; ${activeKhetPaymentScope === 'partners' ? 'background:#0284c7; color:#fff; border-color:#0284c7; font-weight:800;' : ''}" onclick="setKhetPaymentScope('partners')">Partner Total</button>
+            <button type="button" class="btn-ledger-action" style="padding:4px 9px; font-size:0.71rem; ${activeKhetPaymentScope === 'plots' ? 'background:#0284c7; color:#fff; border-color:#0284c7; font-weight:800;' : ''}" onclick="setKhetPaymentScope('plots')">Individual Plot</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildKhetPaymentWiseHtml(filteredRecords, masterPartners) {
+      renderKhetPaymentControls(filteredRecords, masterPartners);
+
+      if (activeKhetPaymentScope === "partners") {
+        const groups = buildKhetPartnerGroups(filteredRecords, masterPartners).filter(g => activeKhetPaymentFilter === "ALL" || g.paymentStatus === activeKhetPaymentFilter);
+        if (groups.length === 0) {
+          return `<div style="text-align:center; padding:22px; color:var(--text-muted); font-size:0.82rem; background:var(--bg-input); border-radius:12px; border:1px dashed var(--glass-border);">No farming partners in this payment category.</div>`;
+        }
+        return groups.map(g => {
+          const safePartner = escapeKhetJsAttr(g.partnerName);
+          const col = g.paymentStatus === "Paid" ? "#10b981" : (g.paymentStatus === "Partial" ? "#f59e0b" : "#ef4444");
+          return `
+            <div style="padding:12px 14px; background:var(--bg-input); border:1.5px solid ${col}66; border-left:6px solid ${col}; border-radius:13px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong style="font-size:0.95rem; color:var(--text-main);">${escapeHtml(g.partnerName)}</strong>
+                  ${getKhetStatusBadgeHtml(g.paymentStatus)}
+                  <span style="font-size:0.72rem; color:var(--text-muted);">${g.plots.length} Plot${g.plots.length === 1 ? '' : 's'} &bull; <strong>${Number(g.totKatha.toFixed(2))} Katha</strong></span>
+                </div>
+                <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px; display:flex; flex-wrap:wrap; gap:12px;">
+                  <span>Total Value: <strong style="color:#d97706;">₹${Math.round(g.totVal).toLocaleString('en-IN')}</strong></span>
+                  <span>Paid: <strong style="color:#10b981;">₹${Math.round(g.totPaid).toLocaleString('en-IN')}</strong></span>
+                  <span>Adjusted: <strong style="color:#0284c7;">₹${Math.round(g.totAdj).toLocaleString('en-IN')}</strong></span>
+                  <span>Balance Due: <strong style="color:${g.balance > 0 ? '#ef4444' : '#10b981'};">₹${Math.round(g.balance).toLocaleString('en-IN')}</strong></span>
+                </div>
+              </div>
+              <div class="admin-only" style="display:flex; gap:6px;">
+                <button type="button" class="btn-ledger-action" style="padding:5px 11px; font-size:0.72rem; background:rgba(16,185,129,0.16); color:#10b981; border-color:rgba(16,185,129,0.5); font-weight:800;" onclick="openKhetPartnerSettlePanel('${safePartner}')">
+                  <i class="fa-solid fa-indian-rupee-sign"></i> Update Payment
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const filteredPlots = filteredRecords.filter(it => {
+        const f = extractKhetDisplayFields(it);
+        return activeKhetPaymentFilter === "ALL" || f.paymentStatus === activeKhetPaymentFilter;
+      });
+      return buildKhetLandWiseHtml(filteredPlots);
+    }
+
+    function renderHomeKhetSection() {
+      if (activeRole === "Manager" && !hasManagerPermission("khet")) return;
+      populateKhetPartnerFilterAndQuickFill();
+    }
+
+    function renderKhetRecordsList() {
+      const container = document.getElementById("khetRecordsList");
+      const allRecords = getStoredKhetRecords();
+      const masterPartners = getMergedKhetPartners();
+      populateKhetPartnerFilterAndQuickFill();
+      renderKhetMalguzariAlertBanner();
+      renderKhetOverviewKpis(allRecords, masterPartners);
+      if (!container) return;
+
+      const filteredList = getFilteredKhetList();
+      if (activeKhetGroupTab === "partners") {
+        container.innerHTML = buildKhetPartnerWiseHtml(filteredList, masterPartners);
+      } else if (activeKhetGroupTab === "lands") {
+        container.innerHTML = buildKhetLandWiseHtml(filteredList);
+      } else if (activeKhetGroupTab === "owners") {
+        container.innerHTML = buildKhetOwnerWiseHtml(filteredList);
+      } else {
+        container.innerHTML = buildKhetPaymentWiseHtml(filteredList, masterPartners);
+      }
     }
 
     // Helper: Propagate UPI Name, UPI ID, Contact Mobile, and Property Address across the parent Property and all associated Flats & Active Renters
